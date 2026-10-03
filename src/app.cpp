@@ -18,14 +18,20 @@ constexpr float kEscToQuit = 3.0f;
 
 App::App(AppOptions options) : opt_(std::move(options)) {
   SetTraceLogLevel(LOG_WARNING);
-  SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
+  unsigned flags = FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT;
   int w = opt_.windowWidth, h = opt_.windowHeight;
   if (!opt_.screenshotDir.empty()) {
     w = CANVAS_W;
     h = CANVAS_H;
+  } else if (!opt_.windowed) {
+    // Real fullscreen at the monitor's current mode: on Wayland/Hyprland this is
+    // an xdg fullscreen request, on X11 it avoids a video-mode switch.
+    flags |= FLAG_FULLSCREEN_MODE;
+    w = 0;
+    h = 0;
   }
+  SetConfigFlags(flags);
   InitWindow(w, h, "Parade");
-  if (!opt_.windowed && opt_.screenshotDir.empty()) ToggleBorderlessWindowed();
   SetTargetFPS(60);
   SetExitKey(KEY_NULL);  // Esc is handled with a hold timer instead
   HideCursor();
@@ -89,7 +95,7 @@ void App::dispatchInput(const FrameInput& in) {
     quit_ = true;
     return;
   }
-  if (IsKeyPressed(KEY_F11)) ToggleBorderlessWindowed();
+  if (IsKeyPressed(KEY_F11)) ToggleFullscreen();
   if (IsKeyPressed(KEY_F1)) helpTimer_ = 6.0f;
 
   bool any = false;
