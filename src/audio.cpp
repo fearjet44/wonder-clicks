@@ -174,7 +174,7 @@ Buf makeSfx(Sfx s) {
     case Sfx::Siren:
       alloc(1.3f);
       for (int k = 0; k < 4; ++k)
-        addTone(b, static_cast<int>(k * 0.3f * SR), 0.3f, (k % 2 == 0) ? 620.0f : 820.0f, WaveShape::Square, 0.3f,
+        addTone(b, static_cast<int>(k * 0.3f * SR), 0.3f, (k % 2 == 0) ? 620.0f : 820.0f, WaveShape::Square, 0.6f,
                 0.02f, 0.03f, 0, 0, 0, 2500.0f);
       break;
     case Sfx::Whistle:
@@ -212,7 +212,7 @@ Buf makeSfx(Sfx s) {
       break;
     case Sfx::Beep:
       alloc(0.15f);
-      addTone(b, 0, 0.13f, 880.0f, WaveShape::Square, 0.3f, 0.005f, 0.03f, 0, 0, 0, 3000.0f);
+      addTone(b, 0, 0.13f, 880.0f, WaveShape::Square, 0.6f, 0.005f, 0.03f, 0, 0, 0, 3000.0f);
       break;
     case Sfx::Pop:
       alloc(0.12f);
@@ -245,7 +245,7 @@ Buf makeSfx(Sfx s) {
         float t = static_cast<float>(i) / SR;
         // Linear chirp 320 Hz -> 1120 Hz: phase = f0*t + (f1-f0)*t^2 / (2T)
         float ph = 320.0f * t + 400.0f * t * t / 0.27f;
-        b[i] += osc(WaveShape::Square, ph) * env(t, 0.27f, 0.01f, 0.08f) * 0.3f;
+        b[i] += osc(WaveShape::Square, ph) * env(t, 0.27f, 0.01f, 0.08f) * 0.55f;
       }
       break;
     case Sfx::Spin: {
