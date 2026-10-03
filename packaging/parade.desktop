@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Parade
+GenericName=Toddler computer game
+Comment=Vehicles and a princess pop stage for little hands learning the keyboard and mouse
+Exec=parade
+Icon=input-gaming
+Terminal=false
+Categories=Game;KidsGame;Education;
+Keywords=kids;toddler;vehicles;princess;keyboard;
+StartupWMClass=parade
