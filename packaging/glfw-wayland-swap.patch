@@ -1,0 +1,56 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -135,7 +135,9 @@ endif()
+ 
+ # Includes information on how the library will be installed on the system
+ # when cmake --install is run
+-include(InstallConfigurations)
++if(PROJECT_IS_TOP_LEVEL)
++    include(InstallConfigurations)
++endif()
+ 
+ # Print the flags for the user
+ if (DEFINED CMAKE_BUILD_TYPE)
+--- a/src/external/glfw/src/egl_context.c
++++ b/src/external/glfw/src/egl_context.c
+@@ -280,9 +280,17 @@
+ #if defined(_GLFW_WAYLAND)
+     if (_glfw.platform.platformID == GLFW_PLATFORM_WAYLAND)
+     {
+-        // NOTE: Swapping buffers on a hidden window on Wayland makes it visible
++        // NOTE: Swapping buffers on a hidden window on Wayland makes it visible.
++        // Hyprland can leave the window marked hidden after configure, which
++        // skips every present and the window never maps. A commit before the
++        // xdg toplevel exists is worse: Hyprland answers with a tiled size and
++        // the fullscreen window shrinks and flashes.
+         if (!window->wl.visible)
+-            return;
++        {
++            if (!window->wl.xdg.toplevel && !window->wl.libdecor.frame)
++                return;
++            window->wl.visible = GLFW_TRUE;
++        }
+     }
+ #endif
+ 
+--- a/src/external/glfw/src/wl_window.c
++++ b/src/external/glfw/src/wl_window.c
+@@ -650,6 +650,18 @@
+     int width  = window->wl.pending.width;
+     int height = window->wl.pending.height;
+ 
++    // Exclusive fullscreen. Hyprland follows the monitor-sized configure with
++    // the dwindle tile size. Taking that size leaves a small picture on a
++    // fullscreen background that flashes every frame.
++    if (window->monitor && window->wl.width > 0 && window->wl.height > 0 &&
++        (!window->wl.pending.fullscreen || width < window->wl.width || height < window->wl.height))
++    {
++        width = window->wl.width;
++        height = window->wl.height;
++        if (window->wl.xdg.toplevel && !window->wl.pending.fullscreen)
++            xdg_toplevel_set_fullscreen(window->wl.xdg.toplevel, NULL);
++    }
++
+     if (!window->wl.maximized && !window->wl.fullscreen)
+     {
+         if (window->numer != GLFW_DONT_CARE && window->denom != GLFW_DONT_CARE)

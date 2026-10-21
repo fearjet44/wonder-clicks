@@ -2,7 +2,12 @@
 
 #include "raylib.h"
 
+#include <string>
+
 enum class SceneRequest { None, GoMenu, GoRoad, GoStage, Quit };
+
+// Flavour of a kid's-name celebration (see kKidNames in app.cpp).
+enum class NameTheme { Stars, Hearts };
 
 // Per-frame input snapshot in virtual canvas coordinates.
 struct FrameInput {
@@ -29,6 +34,8 @@ class Scene {
   virtual void onChar(int /*codepoint*/) {}
   // Mouse button went down at this virtual position.
   virtual void onClick(Vector2 /*pos*/) {}
+  // One of the kids typed their name (already upper-cased). Easter egg time.
+  virtual void onName(const std::string& /*name*/, NameTheme /*theme*/) {}
   // Scenes can ask the app to switch; the app resets this after reading it.
   SceneRequest request = SceneRequest::None;
 

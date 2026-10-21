@@ -17,7 +17,8 @@ void printUsage() {
       "  --screenshot DIR      render each world once to DIR/*.png and exit (headless friendly)\n"
       "  --help                this text\n"
       "\n"
-      "In game: hold Esc to go back / quit, F11 toggles fullscreen, Ctrl+Q quits immediately.");
+      "In game: hold Esc to go back / quit, F11 toggles fullscreen, Ctrl+Q quits immediately.\n"
+      "The Super key and other desktop shortcuts stay inside the game while it is focused.");
 }
 }  // namespace
 

@@ -134,7 +134,7 @@ void drawMusicNote(Vector2 c, float size, Color color) {
 }
 
 void drawSoftGlow(Vector2 c, float radius, Color color) {
-  DrawCircleGradient(static_cast<int>(c.x), static_cast<int>(c.y), radius, color, withAlpha(color, 0.0f));
+  DrawCircleGradient(c, radius, color, withAlpha(color, 0.0f));
 }
 
 void drawRoundedRect(Rectangle r, float radius, Color color) {

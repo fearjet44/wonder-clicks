@@ -1,6 +1,7 @@
 #pragma once
 
 #include "big_text.hpp"
+#include "celebration.hpp"
 #include "particles.hpp"
 #include "scene.hpp"
 #include "vehicles.hpp"
@@ -15,6 +16,7 @@ class RoadScene : public Scene {
   void onKey(int key) override;
   void onChar(int codepoint) override;
   void onClick(Vector2 pos) override;
+  void onName(const std::string& name, NameTheme theme) override;
   int cursorStyle() const override { return CURSOR_STAR; }
 
  private:
@@ -33,6 +35,7 @@ class RoadScene : public Scene {
   void announce(const Vehicle& v, int codepoint);
   void honk(Vehicle& v, float volume = 1.0f);
   void updatePlayer(const FrameInput& in);
+  void updateCelebration(float dt);
   void drawBackground() const;
   void drawForeground() const;
 
@@ -46,6 +49,8 @@ class RoadScene : public Scene {
   float smokeTimer_ = 0.0f;
   float idleSpawn_ = 0.0f;
   float hintTimer_ = 8.0f;
+  float convoyDir_ = 1.0f;
   ParticleSystem particles_;
   BigText bigText_;
+  Celebration celebration_;
 };

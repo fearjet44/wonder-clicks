@@ -1,6 +1,7 @@
 #pragma once
 
 #include "big_text.hpp"
+#include "celebration.hpp"
 #include "particles.hpp"
 #include "princess.hpp"
 #include "scene.hpp"
@@ -16,6 +17,7 @@ class MenuScene : public Scene {
   void onKey(int key) override;
   void onChar(int codepoint) override;
   void onClick(Vector2 pos) override;
+  void onName(const std::string& name, NameTheme theme) override;
   int cursorStyle() const override { return CURSOR_STAR; }
 
  private:
@@ -38,4 +40,5 @@ class MenuScene : public Scene {
   std::vector<Vehicle> paradeCars_;
   Princess dancers_[2];
   float paradeBeat_ = 0.0f;
+  Celebration celebration_;
 };

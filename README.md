@@ -1,3 +1,4 @@
+
 # Parade
 
 A first computer game for very small people, written in C++ with [raylib](https://www.raylib.com/).
@@ -12,23 +13,25 @@ Parade has two worlds picked from a giant two-button menu:
 - **Princess Stage** – four princesses dance in sync to a procedurally generated pop loop in front
   of a LED wall and a glow-stick crowd. Arrow keys move the lead singer, Up jumps, Down spins,
   Space strikes a pose, letters fire hearts / stars / confetti / light changes, keys 1-4 switch songs,
-  clicking a princess makes her twirl.
+  clicking a princess hands her the microphone so she becomes the one you control.
+
+Typing a kid's name (see [Easter egg](#easter-egg)) spells it out huge with a fanfare in any world.
 
 Every key, click and mouse move does something within a frame, nothing can be "broken", and the
 only way out is to **hold** Esc (so a two-year-old can't accidentally land on the desktop).
+While the game is focused it asks the desktop to hand over the Super key and other shortcuts,
+so Super+Q, Super+Space and the rest stay inside the game.
 All graphics and sounds are generated in code; there are no asset files.
 
 ## Running it on Omarchy
 
 ```bash
-git clone <this repo> parade && cd parade
-./scripts/install-omarchy.sh          # system-wide into /usr/local
-# or
-./scripts/install-omarchy.sh --user   # into ~/.local without sudo for the install step
+git clone https://github.com/fearjet44/wonder-clicks.git parade && cd parade
+./scripts/install-omarchy.sh
 ```
 
-The script installs `raylib`, `cmake` and `gcc` with pacman, builds, installs the `parade`
-binary plus a launcher entry, and prints the controls. Afterwards search for **Parade** in the
+The script builds a pacman package and installs it. The package links raylib into
+the `parade` binary and adds a launcher entry. Afterwards search for **Parade** in the
 Omarchy launcher (Super + Space) or run `parade` in a terminal.
 
 The game opens fullscreen on its own. If you want Hyprland to pin that with a window rule,
@@ -37,8 +40,9 @@ see [`packaging/hyprland-parade.conf`](packaging/hyprland-parade.conf).
 ## Running it anywhere else (Linux)
 
 You need CMake >= 3.16, a C++17 compiler and the usual windowing/audio development headers.
-If a system raylib (>= 5.0) is installed it is used; otherwise CMake downloads and builds
-raylib 5.5 as part of the project.
+If a system raylib (>= 5.0) is installed it is used, except on Wayland: the game then
+builds raylib 6.0 with a native Wayland window so it can hold onto the Super key.
+Otherwise CMake downloads and builds raylib 6.0 as part of the project.
 
 ```bash
 # Debian / Ubuntu example
@@ -59,6 +63,7 @@ cmake --build build -j
 | **Ctrl + Q** | quit immediately |
 | **F11** | toggle fullscreen / window |
 | **F1** | show the hint bar again |
+| **Super** and other desktop shortcuts | stay inside the game while it is focused |
 
 Command line options:
 
@@ -86,9 +91,19 @@ parade --screenshot DIR        render each world once to DIR/*.png and exit (wor
 - Left / Right (or A / D): move the lead princess, Up: jump, Down: spin, Space / Enter: pose
 - any letter: a stage effect plus a xylophone note and the letter in sparkly text
 - 1 2 3 4: switch between the four songs
-- click a princess: twirl; click anywhere else: sparkles; click the ceiling: change the lights
+- click a princess: she twirls and becomes the lead singer (Tab also cycles through them); the
+  choice is remembered until the game is closed
+- click anywhere else: sparkles; click the ceiling: change the lights
 
 If nobody touches anything for a while both worlds keep playing by themselves.
+
+## Easter egg
+
+Typing **WYATT**, **CHARLIE** or **CHARLOTTE** (any case, other keys in between are ignored) throws
+a party in whatever world is open: the name pops in letter by letter with a rising xylophone run,
+then a cheer and confetti. Wyatt gets stars, a vehicle convoy and three rockets; Charlie gets hearts,
+candy-coloured vehicles and a field of flowers. On the stage the princesses jump or spin along and
+strike a group pose at the end. The names live in `kKidNames` at the top of `src/app.cpp`.
 
 ## Project layout
 
@@ -103,10 +118,11 @@ src/vehicles.*        procedural drawing of the ten vehicle types
 src/princess.*        procedural princess drawing and poses
 src/particles.*       hearts, stars, confetti, sparkles, smoke, bubbles, notes
 src/big_text.*        giant fading letters
+src/celebration.*     the spell-your-name easter egg shared by all worlds
 src/audio.*           synthesized sound effects and the four generated songs
 src/shapes.*          palette, random helpers, star/heart/crown/cloud primitives, local-space painter
 src/font.*            picks a bold system TTF so letters stay crisp at 300 px
-packaging/            .desktop entry and optional Hyprland window rules
+packaging/            pacman package, launcher entry, icon, optional Hyprland window rules
 scripts/              install-omarchy.sh
 ```
 
@@ -116,4 +132,5 @@ scripts/              install-omarchy.sh
   `src/princess.cpp`; vehicle colours in `vehicleRandomColor()` in `src/vehicles.cpp`.
 - Songs are described by the `kSongs` table in `src/audio.cpp` (tempo, key, chord progression,
   lead waveform, random seed). Change a seed and you get a new melody.
-- The Esc hold times are `kEscToMenu` / `kEscToQuit` at the top of `src/app.cpp`.
+- The Esc hold times are `kEscToMenu` / `kEscToQuit` at the top of `src/app.cpp`, right next to the
+  `kKidNames` table for the name easter egg.

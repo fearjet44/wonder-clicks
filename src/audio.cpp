@@ -621,7 +621,10 @@ void update(float dt) {
     UpdateMusicStream(g_music[g_current]);
     g_clock = GetMusicTimePlayed(g_music[g_current]);
   } else {
-    g_clock = std::fmod(g_clock + dt, g_songs[g_current].seconds);
+    // With --mute the songs are never rendered, so guard the loop length:
+    // fmod by zero gives NaN and every beat-driven drawing disappears.
+    float len = g_songs[g_current].seconds;
+    g_clock = len > 0.0f ? std::fmod(g_clock + dt, len) : g_clock + dt;
   }
   int b = beatIndex();
   if (b != g_lastBeat) {

@@ -193,6 +193,59 @@ void RoadScene::onClick(Vector2 pos) {
   }
 }
 
+void RoadScene::onName(const std::string& name, NameTheme theme) {
+  hintTimer_ = 0.0f;
+  convoyDir_ = player_.dir;
+  celebration_.start(name, theme);
+  bigText_.show("HOORAY!", {CANVAS_W * 0.5f, 450.0f}, palette::LEMON, 90.0f, 2.2f);
+  audio::play(Sfx::Horn, 0.9f, 1.2f);
+}
+
+void RoadScene::updateCelebration(float dt) {
+  Celebration::Event ev = celebration_.update(dt, particles_, bigText_);
+  if (ev == Celebration::Event::None || ev == Celebration::Event::Done) return;
+  bool hearts = celebration_.theme() == NameTheme::Hearts;
+
+  if (ev == Celebration::Event::Letter) {
+    // One vehicle per letter so a convoy rolls in as the name is spelled.
+    // Rockets are saved for the finale.
+    int i = celebration_.lettersShown() - 1;
+    VehicleType t = static_cast<VehicleType>(i % (kVehicleTypes - 1));
+    Vehicle& v = spawn(t, -1e9f, -1e9f, convoyDir_);
+    if (hearts) v.color = randomCandyColor();
+    v.bounce = 0.3f;
+    audio::play(vehicleSound(t), 0.45f, frand(0.95f, 1.1f));
+    return;
+  }
+
+  // Finale: everybody honks, then a themed showpiece.
+  for (Vehicle& v : vehicles_) {
+    v.bounce = 0.3f;
+    v.boost = 1.2f;
+  }
+  honk(player_, 0.9f);
+  if (hearts) {
+    for (int i = 0; i < 14; ++i) {
+      float x = 80.0f + i * (CANVAS_W - 160.0f) / 13.0f;
+      flowers_.push_back({{x + frand(-20, 20), frand(810, 845)}, randomCandyColor(), frand(10, 14)});
+      flowers_.push_back({{x + frand(-20, 20), frand(995, 1070)}, randomCandyColor(), frand(10, 14)});
+      burstHearts(particles_, {x, frand(650.0f, 800.0f)}, 3);
+    }
+    while (flowers_.size() > 120) flowers_.erase(flowers_.begin());
+    Vehicle& b = spawn(VehicleType::Boat, -1e9f, kBoatY, convoyDir_);
+    b.color = palette::HOT_PINK;
+    audio::play(Sfx::BoatHorn, 0.8f);
+    audio::play(Sfx::Pop, 0.8f, 1.3f);
+  } else {
+    for (int i = 0; i < 3; ++i) {
+      Vehicle& r = spawn(VehicleType::Rocket, 480.0f + i * 480.0f, 1000.0f);
+      r.vy = -60.0f - i * 40.0f;
+    }
+    audio::play(Sfx::Rocket, 1.0f);
+    audio::play(Sfx::Siren, 0.5f, 1.1f);
+  }
+}
+
 void RoadScene::updatePlayer(const FrameInput& in) {
   float accel = 0.0f;
   if (IsKeyDown(KEY_RIGHT)) accel += 1.0f;
@@ -262,6 +315,7 @@ void RoadScene::update(const FrameInput& in) {
     idleSpawn_ = 1.0f;
   }
 
+  updateCelebration(in.dt);
   particles_.update(in.dt);
   bigText_.update(in.dt);
 }

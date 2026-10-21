@@ -5,3 +5,7 @@ cmake-build-*/
 compile_commands.json
 *.png
 !docs/*.png
+packaging/src/
+packaging/pkg/
+packaging/*.pkg.tar.*
+packaging/*.pkg.tar.*.sig

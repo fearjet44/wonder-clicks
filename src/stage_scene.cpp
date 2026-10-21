@@ -15,9 +15,12 @@ constexpr float kStageRight = 1800.0f;
 constexpr float kLeadMin = 230.0f;
 constexpr float kLeadMax = 1690.0f;
 constexpr float kLeadSpeed = 460.0f;
+// Which princess is the lead singer survives trips back to the menu.
+int g_rememberedLead = 1;
 }  // namespace
 
 void StageScene::enter() {
+  lead_ = g_rememberedLead;
   dancers_.clear();
   const float xs[] = {480.0f, 800.0f, 1120.0f, 1440.0f};
   for (int i = 0; i < 4; ++i) {
@@ -62,6 +65,73 @@ void StageScene::switchSong(int index) {
   flash_ = 0.6f;
   burstConfetti(particles_, {CANVAS_W * 0.5f, 120.0f}, 50);
   audio::play(Sfx::Sparkle, 0.8f);
+}
+
+void StageScene::setLead(int index) {
+  index = ((index % static_cast<int>(dancers_.size())) + static_cast<int>(dancers_.size())) %
+          static_cast<int>(dancers_.size());
+  if (index == lead_) return;
+  Princess& old = dancers_[lead_];
+  old.lead = false;
+  old.scale = 0.96f;
+  old.moving = false;
+  old.walkT = 0.0f;
+  lead_ = index;
+  g_rememberedLead = index;
+  Princess& next = dancers_[lead_];
+  next.lead = true;
+  next.scale = 1.08f;
+  princessPose(next);
+  bigText_.show(next.style.name, {next.pos.x, next.pos.y - 330.0f}, next.style.gown, 90.0f, 1.8f);
+  burstSparkles(particles_, princessHeadPos(next), palette::GOLDEN, 26);
+  burstStars(particles_, {next.pos.x, next.pos.y - 140.0f}, 10);
+  audio::play(Sfx::Sparkle, 0.9f, 1.1f);
+  audio::play(Sfx::Cheer, 0.5f);
+  flash_ = 0.25f;
+  for (Fan& f : crowd_) f.armsUp = true;
+}
+
+void StageScene::onName(const std::string& name, NameTheme theme) {
+  hintTimer_ = 0.0f;
+  celebration_.start(name, theme);
+  lightHue_ += 120.0f;
+  flash_ = 0.5f;
+  princessPose(dancers_[lead_]);
+  for (Fan& f : crowd_) f.armsUp = true;
+}
+
+void StageScene::updateCelebration(float dt) {
+  Celebration::Event ev = celebration_.update(dt, particles_, bigText_);
+  if (ev == Celebration::Event::None || ev == Celebration::Event::Done) return;
+  bool hearts = celebration_.theme() == NameTheme::Hearts;
+
+  if (ev == Celebration::Event::Letter) {
+    // The dancers take turns reacting to each letter, lights cycle along.
+    int i = celebration_.lettersShown() - 1;
+    Princess& p = dancers_[static_cast<size_t>(i) % dancers_.size()];
+    if (hearts) princessSpin(p);
+    else princessJump(p);
+    lightHue_ += 30.0f;
+    flash_ = std::max(flash_, 0.15f);
+    return;
+  }
+
+  // Finale: the whole group strikes a pose under a rain of hearts or stars.
+  flash_ = 0.7f;
+  lightHue_ += 60.0f;
+  for (Princess& p : dancers_) {
+    princessPose(p);
+    if (hearts) burstHearts(particles_, princessHeadPos(p), 14);
+    else burstStars(particles_, princessHeadPos(p), 16);
+  }
+  for (Fan& f : crowd_) f.armsUp = true;
+  burstConfetti(particles_, {kStageLeft + 40.0f, kStageY - 40.0f}, 40);
+  burstConfetti(particles_, {kStageRight - 40.0f, kStageY - 40.0f}, 40);
+  for (int i = 0; i < 10; ++i) {
+    Vector2 at{frand(200.0f, CANVAS_W - 200.0f), frand(-40.0f, 40.0f)};
+    if (hearts) burstHearts(particles_, at, 4);
+    else burstStars(particles_, at, 5);
+  }
 }
 
 void StageScene::stageEffect(int which, Vector2 at) {
@@ -129,6 +199,10 @@ void StageScene::onKey(int key) {
     case KEY_D:
       hintTimer_ = 0.0f;
       break;
+    case KEY_TAB:
+      setLead(lead_ + 1);
+      hintTimer_ = 0.0f;
+      break;
     default:
       break;
   }
@@ -136,12 +210,21 @@ void StageScene::onKey(int key) {
 
 void StageScene::onClick(Vector2 pos) {
   hintTimer_ = 0.0f;
+  // The lead is drawn on top, so she wins overlapping hits.
+  if (CheckCollisionPointRec(pos, princessBounds(dancers_[lead_]))) {
+    princessSpin(dancers_[lead_]);
+    burstHearts(particles_, princessHeadPos(dancers_[lead_]), 10);
+    audio::play(Sfx::Spin, 0.8f, 1.0f);
+    audio::play(Sfx::Cheer, 0.5f);
+    return;
+  }
   for (size_t i = 0; i < dancers_.size(); ++i) {
     if (CheckCollisionPointRec(pos, princessBounds(dancers_[i]))) {
+      // Clicking a backup dancer hands her the microphone.
       princessSpin(dancers_[i]);
       burstHearts(particles_, princessHeadPos(dancers_[i]), 10);
-      audio::play(Sfx::Spin, 0.8f, static_cast<int>(i) == lead_ ? 1.0f : 1.15f);
-      audio::play(Sfx::Cheer, 0.5f);
+      audio::play(Sfx::Spin, 0.8f, 1.15f);
+      setLead(static_cast<int>(i));
       return;
     }
   }
@@ -221,6 +304,7 @@ void StageScene::update(const FrameInput& in) {
     }
   }
 
+  updateCelebration(in.dt);
   particles_.update(in.dt);
   bigText_.update(in.dt);
 }
@@ -322,6 +406,12 @@ void StageScene::drawHud() const {
   Vector2 m = MeasureTextEx(bigFont(), song.c_str(), 28.0f, 1.0f);
   DrawRectangleRounded({24.0f, 20.0f, m.x + 32.0f, 44.0f}, 0.5f, 8, withAlpha(BLACK, 0.45f));
   DrawTextEx(bigFont(), song.c_str(), {40.0f, 29.0f}, 28.0f, 1.0f, WHITE);
+  std::string who = std::string("princess: ") + dancers_[lead_].style.name + "   (click one to swap)";
+  Vector2 mw = MeasureTextEx(bigFont(), who.c_str(), 28.0f, 1.0f);
+  float wx = 24.0f + m.x + 32.0f + 16.0f;
+  DrawRectangleRounded({wx, 20.0f, mw.x + 32.0f, 44.0f}, 0.5f, 8, withAlpha(BLACK, 0.45f));
+  DrawCircleV({wx + 20.0f, 42.0f}, 9.0f, dancers_[lead_].style.gown);
+  DrawTextEx(bigFont(), who.c_str(), {wx + 16.0f, 29.0f}, 28.0f, 1.0f, WHITE);
   if (songBanner_ > 0.0f) {
     float a = clampf(songBanner_, 0.0f, 1.0f);
     float pop = easeOutBack(clampf((3.0f - songBanner_) / 0.3f, 0.0f, 1.0f));
@@ -330,7 +420,7 @@ void StageScene::drawHud() const {
   }
   if (hintTimer_ > 0.0f) {
     float a = clampf(hintTimer_, 0.0f, 1.0f);
-    drawFlatText("arrows move the princess, up jumps, down spins, space poses, letters make magic",
+    drawFlatText("arrows move the princess, up jumps, down spins, space poses, click a princess to pick her",
                  {CANVAS_W * 0.5f, 620.0f}, 32.0f, withAlpha(WHITE, a), withAlpha(BLACK, 0.5f * a));
   }
 }

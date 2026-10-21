@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Parade">
+  <rect width="64" height="64" rx="14" fill="#60b4ff"/>
+  <circle cx="50" cy="15" r="6" fill="#ffe15a"/>
+  <ellipse cx="18" cy="16" rx="8" ry="4" fill="#ffffff"/>
+  <ellipse cx="25" cy="15" rx="6" ry="3.5" fill="#ffffff"/>
+  <path d="M8 46h48v18H8z" fill="#60be50"/>
+  <path d="M8 48h48v9H8z" fill="#464852"/>
+  <g fill="#ffdc5a">
+    <rect x="12" y="51.5" width="8" height="2" rx="1"/>
+    <rect x="28" y="51.5" width="8" height="2" rx="1"/>
+    <rect x="44" y="51.5" width="8" height="2" rx="1"/>
+  </g>
+  <path d="M40 30.5l2.2 6.2h-8.4L36 30.5l2 3.2 2-3.2z" fill="#ffc832"/>
+  <rect x="18" y="38" width="26" height="10" rx="3" fill="#e23b3b"/>
+  <path d="M23 38v-5a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v5" fill="#ffd0dc"/>
+  <circle cx="24" cy="48" r="3.2" fill="#282830"/>
+  <circle cx="38" cy="48" r="3.2" fill="#282830"/>
+  <circle cx="24" cy="48" r="1.2" fill="#c8c8d0"/>
+  <circle cx="38" cy="48" r="1.2" fill="#c8c8d0"/>
+</svg>

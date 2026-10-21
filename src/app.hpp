@@ -25,6 +25,7 @@ class App {
   void switchTo(SceneRequest req);
   FrameInput pollInput(float dt);
   void dispatchInput(const FrameInput& in);
+  void watchForNames(int codepoint);
   void updateEscHold(const FrameInput& in);
   void renderCanvas(const FrameInput& in);
   void present();
@@ -43,5 +44,6 @@ class App {
   float escHold_ = 0.0f;
   float helpTimer_ = 6.0f;  // show the parent hint briefly at launch
   Vector2 lastMouse_{-1, -1};
+  std::string typed_;  // recent letters, lower-cased, for the name easter egg
   bool quit_ = false;
 };

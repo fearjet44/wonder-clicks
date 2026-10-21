@@ -1,6 +1,7 @@
 #pragma once
 
 #include "big_text.hpp"
+#include "celebration.hpp"
 #include "particles.hpp"
 #include "princess.hpp"
 #include "scene.hpp"
@@ -15,6 +16,7 @@ class StageScene : public Scene {
   void onKey(int key) override;
   void onChar(int codepoint) override;
   void onClick(Vector2 pos) override;
+  void onName(const std::string& name, NameTheme theme) override;
   int cursorStyle() const override { return CURSOR_WAND; }
 
  private:
@@ -27,8 +29,10 @@ class StageScene : public Scene {
   };
 
   void switchSong(int index);
+  void setLead(int index);
   void stageEffect(int which, Vector2 at);
   void choreography(int beatIndex);
+  void updateCelebration(float dt);
   void drawLedWall(float beat) const;
   void drawSpotlights(float beat) const;
   void drawStage(float beat) const;
@@ -48,4 +52,5 @@ class StageScene : public Scene {
   int effectCounter_ = 0;
   ParticleSystem particles_;
   BigText bigText_;
+  Celebration celebration_;
 };

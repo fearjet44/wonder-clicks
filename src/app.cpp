@@ -5,6 +5,7 @@
 #include "menu_scene.hpp"
 #include "road_scene.hpp"
 #include "shapes.hpp"
+#include "shortcut_inhibit.hpp"
 #include "stage_scene.hpp"
 
 #include <algorithm>
@@ -14,9 +15,24 @@
 namespace {
 constexpr float kEscToMenu = 2.0f;
 constexpr float kEscToQuit = 3.0f;
+
+// Easter egg: typing one of these (any case, anywhere in a key mash) throws a
+// party for that kid. `typed` is matched lower-case, `shown` is what appears.
+struct KidName {
+  const char* typed;
+  const char* shown;
+  NameTheme theme;
+};
+constexpr KidName kKidNames[] = {
+    {"wyatt", "WYATT", NameTheme::Stars},
+    {"charlie", "CHARLIE", NameTheme::Hearts},
+    {"charlotte", "CHARLOTTE", NameTheme::Hearts},
+};
+constexpr size_t kTypedKeep = 16;
 }  // namespace
 
 App::App(AppOptions options) : opt_(std::move(options)) {
+  preferNativeWayland();
   SetTraceLogLevel(LOG_WARNING);
   unsigned flags = FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT;
   int w = opt_.windowWidth, h = opt_.windowHeight;
@@ -51,6 +67,7 @@ App::~App() {
   audio::shutdown();
   unloadBigFont();
   UnloadRenderTexture(canvas_);
+  shutdownShortcutInhibit();
   CloseWindow();
 }
 
@@ -101,12 +118,15 @@ void App::dispatchInput(const FrameInput& in) {
   bool any = false;
   for (int key = GetKeyPressed(); key != 0; key = GetKeyPressed()) {
     any = true;
-    if (key == KEY_ESCAPE || key == KEY_F11 || key == KEY_F1) continue;
+    if (key == KEY_ESCAPE || key == KEY_F11 || key == KEY_F1 || key == KEY_LEFT_SUPER ||
+        key == KEY_RIGHT_SUPER)
+      continue;
     scene_->onKey(key);
   }
   for (int cp = GetCharPressed(); cp != 0; cp = GetCharPressed()) {
     any = true;
     scene_->onChar(cp);
+    watchForNames(cp);
   }
   if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsMouseButtonPressed(MOUSE_BUTTON_RIGHT) ||
       IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE)) {
@@ -114,6 +134,23 @@ void App::dispatchInput(const FrameInput& in) {
     scene_->onClick(in.mouse);
   }
   if (any) idle_ = 0.0f;
+}
+
+void App::watchForNames(int cp) {
+  // Only letters count; spaces and digits in between are ignored so a toddler
+  // leaning on the keyboard can still land the name eventually.
+  if (cp >= 'A' && cp <= 'Z') cp = cp - 'A' + 'a';
+  if (cp < 'a' || cp > 'z') return;
+  typed_.push_back(static_cast<char>(cp));
+  if (typed_.size() > kTypedKeep) typed_.erase(0, typed_.size() - kTypedKeep);
+  for (const KidName& kid : kKidNames) {
+    std::string want(kid.typed);
+    if (typed_.size() >= want.size() && typed_.compare(typed_.size() - want.size(), want.size(), want) == 0) {
+      typed_.clear();
+      scene_->onName(kid.shown, kid.theme);
+      return;
+    }
+  }
 }
 
 void App::updateEscHold(const FrameInput& in) {
@@ -199,6 +236,7 @@ void App::present() {
 int App::run() {
   if (!opt_.screenshotDir.empty()) return runScreenshotMode();
   while (!quit_ && !WindowShouldClose()) {
+    maintainShortcutInhibit();
     float dt = std::min(GetFrameTime(), 1.0f / 20.0f);
     time_ += dt;
     idle_ += dt;

@@ -4,6 +4,7 @@
 #include "font.hpp"
 #include "shapes.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 void MenuScene::enter() {
@@ -96,8 +97,22 @@ void MenuScene::onClick(Vector2 pos) {
   audio::play(Sfx::Pop, 0.7f, frand(0.9f, 1.3f));
 }
 
+void MenuScene::onName(const std::string& name, NameTheme theme) {
+  celebration_.start(name, theme);
+  for (Princess& p : dancers_) princessJump(p);
+  for (Vehicle& v : paradeCars_) v.bounce = 0.3f;
+  audio::play(Sfx::Horn, 0.7f, 1.2f);
+}
+
 void MenuScene::update(const FrameInput& in) {
   time_ += in.dt;
+  Celebration::Event ev = celebration_.update(in.dt, particles_, bigText_);
+  if (ev == Celebration::Event::Letter) {
+    princessJump(dancers_[(celebration_.lettersShown() - 1) % 2]);
+  } else if (ev == Celebration::Event::Finale) {
+    for (Princess& p : dancers_) princessPose(p);
+    for (Vehicle& v : paradeCars_) v.bounce = 0.3f;
+  }
   paradeBeat_ += in.dt * 2.0f;
   for (int i = 0; i < 2; ++i) {
     bool hover = CheckCollisionPointRec(in.mouse, buttons_[i].rect);
@@ -107,6 +122,7 @@ void MenuScene::update(const FrameInput& in) {
   }
   for (Vehicle& v : paradeCars_) {
     v.age += in.dt;
+    v.bounce = std::max(0.0f, v.bounce - in.dt);
     v.pos.x += v.speed * in.dt;
     if (v.pos.x > CANVAS_W + 300.0f) {
       v.pos.x = -500.0f;
