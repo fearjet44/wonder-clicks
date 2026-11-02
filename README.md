@@ -99,11 +99,12 @@ If nobody touches anything for a while both worlds keep playing by themselves.
 
 ## Easter egg
 
-Typing **WYATT**, **CHARLIE** or **CHARLOTTE** (any case, other keys in between are ignored) throws
-a party in whatever world is open: the name pops in letter by letter with a rising xylophone run,
-then a cheer and confetti. Wyatt gets stars, a vehicle convoy and three rockets; Charlie gets hearts,
-candy-coloured vehicles and a field of flowers. On the stage the princesses jump or spin along and
-strike a group pose at the end. The names live in `kKidNames` at the top of `src/app.cpp`.
+Typing **WYATT**, **JUSTIN**, **CHARLIE**, **CHARLOTTE** or **COURTNEY** (any case, other keys in
+between are ignored) throws a party in whatever world is open: the name pops in letter by letter
+with a rising xylophone run, then a cheer and confetti. Wyatt and Justin get stars, a vehicle convoy
+and three rockets; Charlie, Charlotte and Courtney get hearts, candy-coloured vehicles and a field of
+flowers. On the stage the princesses jump or spin along and strike a group pose at the end. The names
+live in `kKidNames` at the top of `src/app.cpp`.
 
 ## Project layout
 

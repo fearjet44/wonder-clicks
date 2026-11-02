@@ -25,8 +25,10 @@ struct KidName {
 };
 constexpr KidName kKidNames[] = {
     {"wyatt", "WYATT", NameTheme::Stars},
+    {"justin", "JUSTIN", NameTheme::Stars},
     {"charlie", "CHARLIE", NameTheme::Hearts},
     {"charlotte", "CHARLOTTE", NameTheme::Hearts},
+    {"courtney", "COURTNEY", NameTheme::Hearts},
 };
 constexpr size_t kTypedKeep = 16;
 }  // namespace
