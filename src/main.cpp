@@ -14,6 +14,7 @@ void printUsage() {
       "  --size WxH            window size for --windowed (default 1600x900)\n"
       "  --scene menu|road|stage  skip straight to a world\n"
       "  --mute                no audio at all\n"
+      "  --names FILE          TOML file of special names (default ~/.config/parade/names.toml)\n"
       "  --screenshot DIR      render each world once to DIR/*.png and exit (headless friendly)\n"
       "  --help                this text\n"
       "\n"
@@ -36,6 +37,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(a, "--windowed") == 0) opt.windowed = true;
     else if (std::strcmp(a, "--mute") == 0) opt.mute = true;
     else if (std::strcmp(a, "--scene") == 0) opt.startScene = next(a);
+    else if (std::strcmp(a, "--names") == 0) opt.namesConfigPath = next(a);
     else if (std::strcmp(a, "--screenshot") == 0) opt.screenshotDir = next(a);
     else if (std::strcmp(a, "--size") == 0) {
       std::string v = next(a);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "names_config.hpp"
 #include "raylib.h"
 #include "scene.hpp"
 
@@ -13,6 +14,7 @@ struct AppOptions {
   int windowHeight = 900;
   std::string screenshotDir;    // when set: render each scene once, save PNGs, exit
   std::string startScene = "menu";
+  std::string namesConfigPath;  // optional TOML override for special names
 };
 
 class App {
@@ -44,6 +46,6 @@ class App {
   float escHold_ = 0.0f;
   float helpTimer_ = 6.0f;  // show the parent hint briefly at launch
   Vector2 lastMouse_{-1, -1};
-  std::string typed_;  // recent letters, lower-cased, for the name easter egg
+  NameMatcher nameMatcher_;
   bool quit_ = false;
 };
