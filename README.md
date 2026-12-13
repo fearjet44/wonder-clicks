@@ -72,6 +72,7 @@ parade --windowed              start in a 1600x900 window
 parade --size 1280x720         custom window size (implies --windowed)
 parade --scene road|stage      skip the menu
 parade --mute                  no audio
+parade --names FILE            TOML file of special names (default ~/.config/parade/names.toml)
 parade --screenshot DIR        render each world once to DIR/*.png and exit (works under Xvfb)
 ```
 
@@ -99,12 +100,16 @@ If nobody touches anything for a while both worlds keep playing by themselves.
 
 ## Easter egg
 
-Typing **WYATT**, **JUSTIN**, **CHARLIE**, **CHARLOTTE** or **COURTNEY** (any case, other keys in
-between are ignored) throws a party in whatever world is open: the name pops in letter by letter
-with a rising xylophone run, then a cheer and confetti. Wyatt and Justin get stars, a vehicle convoy
-and three rockets; Charlie, Charlotte and Courtney get hearts, candy-coloured vehicles and a field of
-flowers. On the stage the princesses jump or spin along and strike a group pose at the end. The names
-live in `kKidNames` at the top of `src/app.cpp`.
+Typing **WYATT**, **JUSTIN**, **CHARLIE**, **CHARLOTTE**, **COURTNEY**, **NANA**, **CONNIE**,
+**BOOGER** or **WINGS** (any case, other keys in between are ignored) throws a party in whatever
+world is open: the name pops in letter by letter with a rising xylophone run, then a cheer and
+confetti. Wyatt and Justin get stars, a vehicle convoy and three rockets; Charlie, Charlotte,
+Courtney, Nana, Connie, Booger and Wings get hearts, candy-coloured vehicles and a field of flowers.
+On the stage the princesses jump or spin along and strike a group pose at the end.
+
+To customize the names without rebuilding, copy `packaging/names.toml` (installed to
+`/usr/share/parade/names.toml`) to `~/.config/parade/names.toml` (or pass `--names FILE`). The
+built-in fallback list lives in `defaultSpecialNames()` in `src/names_config.cpp`.
 
 ## Project layout
 
@@ -120,6 +125,7 @@ src/princess.*        procedural princess drawing and poses
 src/particles.*       hearts, stars, confetti, sparkles, smoke, bubbles, notes
 src/big_text.*        giant fading letters
 src/celebration.*     the spell-your-name easter egg shared by all worlds
+src/names_config.*    TOML special-names config loader and suffix matcher
 src/audio.*           synthesized sound effects and the four generated songs
 src/shapes.*          palette, random helpers, star/heart/crown/cloud primitives, local-space painter
 src/font.*            picks a bold system TTF so letters stay crisp at 300 px
@@ -133,5 +139,6 @@ scripts/              install-omarchy.sh
   `src/princess.cpp`; vehicle colours in `vehicleRandomColor()` in `src/vehicles.cpp`.
 - Songs are described by the `kSongs` table in `src/audio.cpp` (tempo, key, chord progression,
   lead waveform, random seed). Change a seed and you get a new melody.
-- The Esc hold times are `kEscToMenu` / `kEscToQuit` at the top of `src/app.cpp`, right next to the
-  `kKidNames` table for the name easter egg.
+- The Esc hold times are `kEscToMenu` / `kEscToQuit` at the top of `src/app.cpp`.
+- Special names can be customized in `~/.config/parade/names.toml` (see `packaging/names.toml`);
+  built-in defaults live in `defaultSpecialNames()` in `src/names_config.cpp`.

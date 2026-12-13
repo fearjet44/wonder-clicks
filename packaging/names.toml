@@ -1,0 +1,21 @@
+# Special names for Parade's typing celebration easter egg.
+#
+# By default Parade uses its built-in names list. To customize it without
+# rebuilding, copy this file to:
+#   ~/.config/parade/names.toml
+# (or $XDG_CONFIG_HOME/parade/names.toml), or pass `--names FILE`.
+#
+# Themes:
+#   "stars"  -> stars, vehicle convoy, rockets, princess jump
+#   "hearts" -> hearts, candy-colored vehicles, flowers, princess spin
+
+[names]
+wyatt = "stars"
+justin = "stars"
+charlie = "hearts"
+charlotte = "hearts"
+courtney = "hearts"
+nana = "hearts"
+connie = "hearts"
+booger = "hearts"
+wings = "hearts"

@@ -1,13 +1,11 @@
 #pragma once
 
+#include "names_config.hpp"
 #include "raylib.h"
 
 #include <string>
 
 enum class SceneRequest { None, GoMenu, GoRoad, GoStage, Quit };
-
-// Flavour of a kid's-name celebration (see kKidNames in app.cpp).
-enum class NameTheme { Stars, Hearts };
 
 // Per-frame input snapshot in virtual canvas coordinates.
 struct FrameInput {

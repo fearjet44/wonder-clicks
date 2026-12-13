@@ -92,6 +92,7 @@ add_executable(parade
   src/particles.cpp
   src/big_text.cpp
   src/celebration.cpp
+  src/names_config.cpp
   src/vehicles.cpp
   src/princess.cpp
   src/menu_scene.cpp
@@ -146,3 +147,24 @@ install(TARGETS parade RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/parade.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES packaging/parade.svg
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/apps)
+install(FILES packaging/names.toml DESTINATION ${CMAKE_INSTALL_DATADIR}/parade)
+
+# ---------------------------------------------------------------------------
+# Tests (headless unit tests, no raylib required)
+# ---------------------------------------------------------------------------
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(parade_names_test
+    tests/names_config_test.cpp
+    src/names_config.cpp
+  )
+  target_include_directories(parade_names_test PRIVATE src)
+  target_compile_definitions(parade_names_test PRIVATE PARADE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(parade_names_test PRIVATE -Wall -Wextra -Wpedantic)
+    if(PARADE_WARNINGS_AS_ERRORS)
+      target_compile_options(parade_names_test PRIVATE -Werror)
+    endif()
+  endif()
+  add_test(NAME parade_names_test COMMAND parade_names_test)
+endif()

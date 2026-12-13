@@ -15,25 +15,10 @@
 namespace {
 constexpr float kEscToMenu = 2.0f;
 constexpr float kEscToQuit = 3.0f;
-
-// Easter egg: typing one of these (any case, anywhere in a key mash) throws a
-// party for that kid. `typed` is matched lower-case, `shown` is what appears.
-struct KidName {
-  const char* typed;
-  const char* shown;
-  NameTheme theme;
-};
-constexpr KidName kKidNames[] = {
-    {"wyatt", "WYATT", NameTheme::Stars},
-    {"justin", "JUSTIN", NameTheme::Stars},
-    {"charlie", "CHARLIE", NameTheme::Hearts},
-    {"charlotte", "CHARLOTTE", NameTheme::Hearts},
-    {"courtney", "COURTNEY", NameTheme::Hearts},
-};
-constexpr size_t kTypedKeep = 16;
 }  // namespace
 
-App::App(AppOptions options) : opt_(std::move(options)) {
+App::App(AppOptions options)
+    : opt_(std::move(options)), nameMatcher_(loadSpecialNames(opt_.namesConfigPath)) {
   preferNativeWayland();
   SetTraceLogLevel(LOG_WARNING);
   unsigned flags = FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT;
@@ -139,19 +124,8 @@ void App::dispatchInput(const FrameInput& in) {
 }
 
 void App::watchForNames(int cp) {
-  // Only letters count; spaces and digits in between are ignored so a toddler
-  // leaning on the keyboard can still land the name eventually.
-  if (cp >= 'A' && cp <= 'Z') cp = cp - 'A' + 'a';
-  if (cp < 'a' || cp > 'z') return;
-  typed_.push_back(static_cast<char>(cp));
-  if (typed_.size() > kTypedKeep) typed_.erase(0, typed_.size() - kTypedKeep);
-  for (const KidName& kid : kKidNames) {
-    std::string want(kid.typed);
-    if (typed_.size() >= want.size() && typed_.compare(typed_.size() - want.size(), want.size(), want) == 0) {
-      typed_.clear();
-      scene_->onName(kid.shown, kid.theme);
-      return;
-    }
+  if (const SpecialName* hit = nameMatcher_.feed(cp)) {
+    scene_->onName(hit->shown, hit->theme);
   }
 }
 
