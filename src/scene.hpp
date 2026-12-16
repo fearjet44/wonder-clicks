@@ -5,7 +5,7 @@
 
 #include <string>
 
-enum class SceneRequest { None, GoMenu, GoRoad, GoStage, Quit };
+enum class SceneRequest { None, GoMenu, GoRoad, GoStage, GoDinos, Quit };
 
 // Per-frame input snapshot in virtual canvas coordinates.
 struct FrameInput {

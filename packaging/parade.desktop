@@ -2,11 +2,11 @@
 Type=Application
 Name=Parade
 GenericName=Toddler computer game
-Comment=Vehicles and a princess pop stage for little hands learning the keyboard and mouse
+Comment=Vehicles, a princess pop stage, and musical dinosaurs for little hands learning the keyboard and mouse
 Exec=parade
 Icon=parade
 Terminal=false
 Categories=Game;KidsGame;
-Keywords=kids;toddler;vehicles;princess;keyboard;
+Keywords=kids;toddler;vehicles;princess;dinosaurs;music;keyboard;
 StartupWMClass=parade
 TryExec=parade

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(parade LANGUAGES C CXX VERSION 0.1.0)
+project(parade LANGUAGES C CXX VERSION 0.2.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -95,9 +95,12 @@ add_executable(parade
   src/names_config.cpp
   src/vehicles.cpp
   src/princess.cpp
+  src/dino_scale.cpp
+  src/dinosaurs.cpp
   src/menu_scene.cpp
   src/road_scene.cpp
   src/stage_scene.cpp
+  src/dino_scene.cpp
   src/shortcut_inhibit.cpp
 )
 target_include_directories(parade PRIVATE src)
@@ -167,4 +170,20 @@ if(BUILD_TESTING)
     endif()
   endif()
   add_test(NAME parade_names_test COMMAND parade_names_test)
+
+  add_executable(parade_dino_scale_test
+    tests/dino_scale_test.cpp
+    src/dino_scale.cpp
+  )
+  target_include_directories(parade_dino_scale_test PRIVATE src)
+  if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(parade_dino_scale_test PRIVATE -Wall -Wextra -Wpedantic)
+    if(PARADE_WARNINGS_AS_ERRORS)
+      target_compile_options(parade_dino_scale_test PRIVATE -Werror)
+    endif()
+  endif()
+  if(UNIX AND NOT APPLE AND MATH_LIBRARY)
+    target_link_libraries(parade_dino_scale_test PRIVATE ${MATH_LIBRARY})
+  endif()
+  add_test(NAME parade_dino_scale_test COMMAND parade_dino_scale_test)
 endif()

@@ -1,6 +1,7 @@
 #include "app.hpp"
 
 #include "audio.hpp"
+#include "dino_scene.hpp"
 #include "font.hpp"
 #include "menu_scene.hpp"
 #include "road_scene.hpp"
@@ -46,6 +47,7 @@ App::App(AppOptions options)
 
   if (opt_.startScene == "road") switchTo(SceneRequest::GoRoad);
   else if (opt_.startScene == "stage") switchTo(SceneRequest::GoStage);
+  else if (opt_.startScene == "dinos" || opt_.startScene == "dino") switchTo(SceneRequest::GoDinos);
   else switchTo(SceneRequest::GoMenu);
 }
 
@@ -63,6 +65,7 @@ void App::switchTo(SceneRequest req) {
     case SceneRequest::GoMenu: scene_ = std::make_unique<MenuScene>(); break;
     case SceneRequest::GoRoad: scene_ = std::make_unique<RoadScene>(); break;
     case SceneRequest::GoStage: scene_ = std::make_unique<StageScene>(); break;
+    case SceneRequest::GoDinos: scene_ = std::make_unique<DinoScene>(); break;
     case SceneRequest::Quit: quit_ = true; return;
     case SceneRequest::None: return;
   }
@@ -241,8 +244,10 @@ int App::runScreenshotMode() {
     SceneRequest scene;
     const char* file;
   };
-  const Shot shots[] = {{SceneRequest::GoMenu, "menu.png"}, {SceneRequest::GoRoad, "road.png"},
-                        {SceneRequest::GoStage, "stage.png"}};
+  const Shot shots[] = {{SceneRequest::GoMenu, "menu.png"},
+                        {SceneRequest::GoRoad, "road.png"},
+                        {SceneRequest::GoStage, "stage.png"},
+                        {SceneRequest::GoDinos, "dinos.png"}};
   const float dt = 1.0f / 60.0f;
   helpTimer_ = 0.0f;
   for (const Shot& shot : shots) {

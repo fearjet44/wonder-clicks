@@ -2,6 +2,7 @@
 
 #include "big_text.hpp"
 #include "celebration.hpp"
+#include "dinosaurs.hpp"
 #include "particles.hpp"
 #include "princess.hpp"
 #include "scene.hpp"
@@ -31,7 +32,8 @@ class MenuScene : public Scene {
   void select(int index, bool silent = false);
   void confirm();
 
-  Button buttons_[2];
+  static constexpr int kButtonCount = 3;
+  Button buttons_[kButtonCount];
   int selected_ = 0;
   float time_ = 0.0f;
   float idleSparkle_ = 0.0f;
@@ -39,6 +41,7 @@ class MenuScene : public Scene {
   BigText bigText_;
   std::vector<Vehicle> paradeCars_;
   Princess dancers_[2];
+  Dinosaur paradeDino_;
   float paradeBeat_ = 0.0f;
   Celebration celebration_;
 };
