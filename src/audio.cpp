@@ -259,8 +259,125 @@ Buf makeSfx(Sfx s) {
       alloc(0.06f);
       addNoise(b, 0, 0.05f, 0.5f, 0.001f, 0.03f, 5000.0f, 2000.0f, 1500.0f, 60.0f);
       break;
+    case Sfx::Stomp: {
+      alloc(0.42f);
+      addKick(b, 0, 0.95f);
+      addTone(b, 0, 0.32f, 58.0f, WaveShape::Sine, 0.55f, 0.005f, 0.18f, 7.0f);
+      addNoise(b, 0, 0.24f, 0.4f, 0.002f, 0.14f, 900.0f, 220.0f, 45.0f, 12.0f);
+      break;
+    }
+    case Sfx::Volcano: {
+      alloc(1.05f);
+      addKick(b, 0, 0.7f);
+      addNoise(b, 0, 0.85f, 0.45f, 0.06f, 0.45f, 500.0f, 2200.0f, 90.0f, 2.5f);
+      const float notes[] = {523.25f, 659.25f, 783.99f, 1046.5f, 1318.5f};
+      for (int k = 0; k < 5; ++k)
+        addTone(b, static_cast<int>((0.08f + k * 0.075f) * SR), 0.34f, notes[k], WaveShape::Bell, 0.22f, 0.005f, 0.15f,
+                7.0f);
+      break;
+    }
     case Sfx::Count:
       break;
+  }
+  return b;
+}
+
+Buf makeDinoRoar(int index) {
+  // Eight distinct prehistoric voices tuned cleanly to C4..C5 so hitting scale
+  // keys plays real melodies with unmistakable dinosaur roar character.
+  struct VoiceSpec {
+    int midi;
+    float dur;
+    float subMix;
+    float scoop;
+    float growlHz;
+    float growlDepth;
+    float formantLo;
+    float formantHi;
+    float breathAmp;
+    float vibHz;
+  };
+  static const VoiceSpec kVoices[audio::kDinoRoarCount] = {
+      // 0: T-Rex (C4 + C3 chest growl)
+      {60, 0.64f, 0.55f, 0.10f, 31.0f, 0.46f, 540.0f, 980.0f, 0.20f, 5.2f},
+      // 1: Brontosaurus (D4 + warm booming horn)
+      {62, 0.62f, 0.44f, 0.08f, 27.0f, 0.34f, 600.0f, 1060.0f, 0.15f, 5.0f},
+      // 2: Triceratops (E4 brassy trumpet roar)
+      {64, 0.58f, 0.35f, 0.09f, 35.0f, 0.40f, 680.0f, 1220.0f, 0.17f, 5.8f},
+      // 3: Stegosaurus (F4 woody resonant roar)
+      {65, 0.56f, 0.26f, 0.08f, 38.0f, 0.36f, 760.0f, 1320.0f, 0.15f, 6.0f},
+      // 4: Ankylosaurus (G4 punchy melodic bark-roar)
+      {67, 0.54f, 0.20f, 0.09f, 40.0f, 0.38f, 840.0f, 1440.0f, 0.16f, 6.2f},
+      // 5: Parasaurolophus (A4 singing crest horn-roar)
+      {69, 0.54f, 0.12f, 0.07f, 34.0f, 0.26f, 920.0f, 1560.0f, 0.13f, 6.4f},
+      // 6: Pterodactyl (B4 soaring melodic cry)
+      {71, 0.52f, 0.06f, 0.11f, 44.0f, 0.32f, 1060.0f, 1780.0f, 0.18f, 7.0f},
+      // 7: Baby Dino (C5 chirpy squeaky rawr!)
+      {72, 0.48f, 0.04f, 0.12f, 48.0f, 0.34f, 1180.0f, 1960.0f, 0.14f, 7.2f},
+  };
+
+  const VoiceSpec& v = kVoices[((index % audio::kDinoRoarCount) + audio::kDinoRoarCount) % audio::kDinoRoarCount];
+  const float f0 = midiHz(v.midi);
+  const int n = static_cast<int>(v.dur * SR);
+  Buf b(static_cast<size_t>(n) + 1, 0.0f);
+
+  std::mt19937 noiseEng{static_cast<unsigned>(9001 + index * 137)};
+  std::uniform_real_distribution<float> noiseDist{-1.0f, 1.0f};
+
+  float phase = 0.0f;
+  float detunePhase = 0.0f;
+  float subPhase = 0.0f;
+  float lp = 0.0f, bp = 0.0f;
+  float nLp = 0.0f, nBp = 0.0f;
+
+  for (int i = 0; i < n; ++i) {
+    float t = static_cast<float>(i) / SR;
+    // Expressive roar pitch scoop up into exact scale note, then steady pitch.
+    float scoop = 1.0f - v.scoop * std::exp(-t * 36.0f);
+    float tailDrop = (t > v.dur * 0.74f) ? (1.0f - 0.04f * ((t - v.dur * 0.74f) / (v.dur * 0.26f))) : 1.0f;
+    float vibAmt = clampf((t - 0.08f) / 0.14f, 0.0f, 1.0f);
+    float vib = 1.0f + 0.0085f * vibAmt * std::sin(TWO_PI * v.vibHz * t);
+    float f = f0 * scoop * tailDrop * vib;
+
+    float growlEnv = std::exp(-t * 2.5f);
+    float growlWave = std::sin(TWO_PI * v.growlHz * t);
+    float rattle = 1.0f - v.growlDepth * growlEnv * (0.5f + 0.5f * growlWave);
+
+    phase += f / SR;
+    detunePhase += (f * 1.007f) / SR;
+    subPhase += (f * 0.5f) / SR;
+    float phRasp = phase + 0.008f * v.growlDepth * growlEnv * growlWave;
+
+    // Glottal waveform: rich dual sawtooth + sub-octave chest resonance.
+    float core = 0.62f * osc(WaveShape::Saw, phRasp) + 0.38f * osc(WaveShape::Saw, detunePhase);
+    float sub = 0.55f * osc(WaveShape::Saw, subPhase) + 0.45f * std::sin(TWO_PI * subPhase);
+    float raw = (core + v.subMix * sub) * rattle;
+
+    // Chamberlin 2-pole SVF vowel formant ("Rrr-AAAHH-ooh") as the jaw opens.
+    float open = std::sin(clampf(t / (v.dur * 0.62f), 0.0f, 1.0f) * PI_F);
+    float fc = clampf(lerpf(v.formantLo, v.formantHi, open), 220.0f, 3400.0f);
+    float fsv = 2.0f * std::sin(PI_F * fc / SR);
+    float q = 0.45f;
+    lp += fsv * bp;
+    float hp = raw - lp - q * bp;
+    bp += fsv * hp;
+    float voiced = bp * 0.78f + lp * 0.52f;
+
+    // Pure harmonic anchor keeps melodies unmistakably in tune even in chords.
+    float anchor = std::sin(TWO_PI * phase) * 0.24f + osc(WaveShape::Tri, phase) * 0.10f;
+
+    // Breathy roaring air filtered around the same mouth cavity formant.
+    float nx = noiseDist(noiseEng);
+    float nfsv = 2.0f * std::sin(PI_F * clampf(fc * 1.25f, 350.0f, 4200.0f) / SR);
+    nLp += nfsv * nBp;
+    float nHp = nx - nLp - 0.55f * nBp;
+    nBp += nfsv * nHp;
+    float breathEnv = std::exp(-t * 3.8f) * (0.4f + 0.6f * open);
+    float breath = nBp * v.breathAmp * breathEnv * rattle;
+
+    float e = env(t, v.dur, 0.022f, 0.15f) * std::exp(-1.15f * t);
+    float sample = (voiced * 0.72f + anchor + breath) * e;
+    b[i] = std::tanh(sample * 1.25f) * 0.78f;
   }
   return b;
 }
@@ -298,6 +415,7 @@ const SongPreset kSongs[] = {
 constexpr int kSongCount = static_cast<int>(sizeof(kSongs) / sizeof(kSongs[0]));
 constexpr int kBars = 8;
 constexpr int kStepsPerBar = 16;
+constexpr float kDinoGrooveBpm = 116.0f;
 
 struct RenderedSong {
   std::vector<unsigned char> wav;  // full RIFF file, kept alive for the stream
@@ -471,6 +589,66 @@ RenderedSong renderSong(const SongPreset& p) {
   return out;
 }
 
+RenderedSong renderDinoGroove() {
+  const float beatDur = 60.0f / kDinoGrooveBpm;
+  const float stepDur = beatDur / 4.0f;
+  const int bars = 4;
+  const int totalSteps = bars * kStepsPerBar;
+  const float seconds = totalSteps * stepDur;
+  const size_t n = static_cast<size_t>(seconds * SR);
+
+  Buf drums(n, 0.0f), perc(n, 0.0f), bass(n, 0.0f);
+  auto stepStart = [&](int step) { return static_cast<int>(step * stepDur * SR); };
+
+  // Warm prehistoric tribal log-drum + bongo + marimba pulse in C major so any
+  // dino scale key fits right into the groove.
+  const int bassNotes[4] = {48, 48, 45, 43};  // C3, C3, A2, G2
+  for (int bar = 0; bar < bars; ++bar) {
+    int bMidi = bassNotes[bar];
+    for (int s = 0; s < kStepsPerBar; ++s) {
+      int step = bar * kStepsPerBar + s;
+      int at = stepStart(step);
+      // Soft earthy stomp-kick on 1 and 3, plus a playful bounce on 3.5.
+      if (s == 0 || s == 8) addKick(drums, at, 0.72f);
+      if ((bar % 2 == 1) && s == 14) addKick(drums, at, 0.45f);
+      // Warm pitched jungle bongos (C3 and G3).
+      if (s == 4 || s == 12) {
+        addTone(perc, at, 0.16f, midiHz(55), WaveShape::Tri, 0.34f, 0.002f, 0.08f, 16.0f);
+        addTone(perc, at, 0.10f, midiHz(67), WaveShape::Sine, 0.14f, 0.001f, 0.05f, 22.0f);
+      }
+      if (s == 6 || s == 10 || (bar == 3 && s == 14)) {
+        addTone(perc, at, 0.14f, midiHz(48), WaveShape::Tri, 0.28f, 0.002f, 0.07f, 18.0f);
+      }
+      // Gentle leafy shaker on 8ths.
+      if (s % 2 == 0) {
+        addNoise(perc, at, 0.05f, (s % 4 == 2) ? 0.14f : 0.09f, 0.002f, 0.025f, 7500.0f, 4500.0f, 3000.0f, 38.0f);
+      }
+      // Subtle wooden marimba root-fifth pulse so the roars shine on top.
+      if (s == 0 || s == 6 || s == 8 || s == 12) {
+        int m = (s == 6 || s == 12) ? bMidi + 7 : bMidi;
+        addTone(bass, at, stepDur * 1.8f, midiHz(m), WaveShape::Tri, 0.20f, 0.004f, 0.12f, 6.0f);
+        addTone(bass, at, stepDur * 1.1f, midiHz(m + 12), WaveShape::Bell, 0.06f, 0.003f, 0.08f, 10.0f);
+      }
+    }
+  }
+
+  std::vector<int16_t> stereo(n * 2);
+  for (size_t i = 0; i < n; ++i) {
+    float t = static_cast<float>(i) / SR;
+    float edge = std::min(1.0f, std::min(t * 20.0f, (seconds - t) * 20.0f));
+    float left = (drums[i] * 0.85f + perc[i] * 0.95f + bass[i] * 0.85f) * edge;
+    float right = (drums[i] * 0.85f + perc[i] * 0.75f + bass[i] * 0.95f) * edge;
+    left = std::tanh(left * 1.05f);
+    right = std::tanh(right * 1.05f);
+    stereo[i * 2] = static_cast<int16_t>(clampf(left, -1.0f, 1.0f) * 28000.0f);
+    stereo[i * 2 + 1] = static_cast<int16_t>(clampf(right, -1.0f, 1.0f) * 28000.0f);
+  }
+  RenderedSong out;
+  out.wav = wrapWav(stereo);
+  out.seconds = seconds;
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Runtime state
 // ---------------------------------------------------------------------------
@@ -486,9 +664,14 @@ bool g_ready = false;
 bool g_inited = false;
 std::array<SoundPool, static_cast<size_t>(Sfx::Count)> g_sfx;
 std::array<SoundPool, kNoteCount> g_notes;
+std::array<SoundPool, audio::kDinoRoarCount> g_dinoRoars;
 std::array<RenderedSong, kSongCount> g_songs;
 std::array<Music, kSongCount> g_music{};
 std::array<bool, kSongCount> g_musicValid{};
+RenderedSong g_dinoGroove;
+Music g_dinoGrooveMusic{};
+bool g_dinoGrooveValid = false;
+bool g_dinoGrooveActive = false;
 int g_current = -1;
 float g_clock = 0.0f;
 int g_lastBeat = -1;
@@ -539,6 +722,7 @@ void init() {
   if (!g_ready) TraceLog(LOG_WARNING, "PARADE: no audio device, running silent");
   for (int i = 0; i < static_cast<int>(Sfx::Count); ++i) g_sfx[i] = makePool(makeSfx(static_cast<Sfx>(i)));
   for (int i = 0; i < kNoteCount; ++i) g_notes[i] = makePool(makeNote(i));
+  for (int i = 0; i < audio::kDinoRoarCount; ++i) g_dinoRoars[i] = makePool(makeDinoRoar(i));
   for (int i = 0; i < kSongCount; ++i) {
     g_songs[i] = renderSong(kSongs[i]);
     if (g_ready) {
@@ -550,6 +734,16 @@ void init() {
       }
     }
   }
+  g_dinoGroove = renderDinoGroove();
+  if (g_ready) {
+    g_dinoGrooveMusic =
+        LoadMusicStreamFromMemory(".wav", g_dinoGroove.wav.data(), static_cast<int>(g_dinoGroove.wav.size()));
+    g_dinoGrooveValid = g_dinoGrooveMusic.frameCount > 0;
+    if (g_dinoGrooveValid) {
+      g_dinoGrooveMusic.looping = true;
+      SetMusicVolume(g_dinoGrooveMusic, g_songVolume * 0.75f);
+    }
+  }
 }
 
 void shutdown() {
@@ -557,8 +751,13 @@ void shutdown() {
   stopSong();
   for (auto& p : g_sfx) unloadPool(p);
   for (auto& p : g_notes) unloadPool(p);
+  for (auto& p : g_dinoRoars) unloadPool(p);
   for (int i = 0; i < kSongCount; ++i)
     if (g_musicValid[i]) UnloadMusicStream(g_music[i]);
+  if (g_dinoGrooveValid) {
+    UnloadMusicStream(g_dinoGrooveMusic);
+    g_dinoGrooveValid = false;
+  }
   if (g_ready) CloseAudioDevice();
   g_ready = false;
   g_inited = false;
@@ -585,6 +784,32 @@ void playLetter(int codepoint, float volume) {
   else playNote(std::abs(c) % kNoteCount, volume);
 }
 
+void playDinoRoar(int scaleIndex, float volume, float pitchMult) {
+  int idx = ((scaleIndex % kDinoRoarCount) + kDinoRoarCount) % kDinoRoarCount;
+  playPool(g_dinoRoars[idx], volume, pitchMult);
+}
+
+void startDinoGroove() {
+  if (g_dinoGrooveActive) return;
+  stopSong();
+  g_dinoGrooveActive = true;
+  g_clock = 0.0f;
+  g_lastBeat = -1;
+  if (g_dinoGrooveValid) {
+    SetMusicVolume(g_dinoGrooveMusic, g_songVolume * 0.75f);
+    PlayMusicStream(g_dinoGrooveMusic);
+  }
+}
+
+void stopDinoGroove() {
+  if (g_dinoGrooveActive && g_dinoGrooveValid) StopMusicStream(g_dinoGrooveMusic);
+  g_dinoGrooveActive = false;
+  g_clock = 0.0f;
+  g_lastBeat = -1;
+}
+
+bool dinoGroovePlaying() { return g_dinoGrooveActive; }
+
 int songCount() { return kSongCount; }
 const char* songName(int index) { return kSongs[((index % kSongCount) + kSongCount) % kSongCount].name; }
 int currentSong() { return g_current; }
@@ -604,7 +829,9 @@ void playSong(int index) {
 
 void stopSong() {
   if (g_current >= 0 && g_musicValid[g_current]) StopMusicStream(g_music[g_current]);
+  if (g_dinoGrooveActive && g_dinoGrooveValid) StopMusicStream(g_dinoGrooveMusic);
   g_current = -1;
+  g_dinoGrooveActive = false;
   g_clock = 0.0f;
   g_lastBeat = -1;
 }
@@ -612,10 +839,26 @@ void stopSong() {
 void setSongVolume(float v) {
   g_songVolume = clampf(v, 0.0f, 1.0f);
   if (g_current >= 0 && g_musicValid[g_current]) SetMusicVolume(g_music[g_current], g_songVolume);
+  if (g_dinoGrooveActive && g_dinoGrooveValid) SetMusicVolume(g_dinoGrooveMusic, g_songVolume * 0.75f);
 }
 
 void update(float dt) {
   g_onBeat = false;
+  if (g_dinoGrooveActive) {
+    if (g_dinoGrooveValid) {
+      UpdateMusicStream(g_dinoGrooveMusic);
+      g_clock = GetMusicTimePlayed(g_dinoGrooveMusic);
+    } else {
+      float len = g_dinoGroove.seconds;
+      g_clock = len > 0.0f ? std::fmod(g_clock + dt, len) : g_clock + dt;
+    }
+    int b = beatIndex();
+    if (b != g_lastBeat) {
+      g_onBeat = true;
+      g_lastBeat = b;
+    }
+    return;
+  }
   if (g_current < 0) return;
   if (g_musicValid[g_current]) {
     UpdateMusicStream(g_music[g_current]);
@@ -633,7 +876,10 @@ void update(float dt) {
   }
 }
 
-float songBpm() { return g_current >= 0 ? kSongs[g_current].bpm : 120.0f; }
+float songBpm() {
+  if (g_dinoGrooveActive) return kDinoGrooveBpm;
+  return g_current >= 0 ? kSongs[g_current].bpm : 120.0f;
+}
 float beat() { return g_clock * songBpm() / 60.0f; }
 float beatPhase() {
   float b = beat();

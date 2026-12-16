@@ -9,8 +9,9 @@
 
 void MenuScene::enter() {
   audio::stopSong();
-  buttons_[0] = {{150, 300, 740, 560}, Color{60, 150, 255, 255}, "VEHICLES", "cars, trains, rockets"};
-  buttons_[1] = {{1030, 300, 740, 560}, Color{175, 70, 215, 255}, "PRINCESS STAGE", "dance to the music"};
+  buttons_[0] = {{100, 310, 540, 540}, Color{60, 150, 255, 255}, "VEHICLES", "cars, trains, rockets"};
+  buttons_[1] = {{690, 310, 540, 540}, Color{175, 70, 215, 255}, "PRINCESS STAGE", "dance to the music"};
+  buttons_[2] = {{1280, 310, 540, 540}, Color{56, 178, 112, 255}, "DINO MUSIC", "roar a musical scale"};
   selected_ = 0;
   paradeCars_.clear();
   const VehicleType types[] = {VehicleType::Bus, VehicleType::Car, VehicleType::Tractor, VehicleType::FireEngine};
@@ -28,38 +29,53 @@ void MenuScene::enter() {
     dancers_[i].style = princessStyle(i);
     dancers_[i].scale = 0.6f;
     dancers_[i].dancePhase = i * 0.5f;
-    dancers_[i].pos = {1400.0f + i * 160.0f, 1050.0f};
+    dancers_[i].pos = {1340.0f + i * 150.0f, 1050.0f};
   }
+  paradeDino_.style = dinoStyle(0);
+  paradeDino_.scale = 0.52f;
+  paradeDino_.facing = -1.0f;
+  paradeDino_.pos = {1740.0f, 1055.0f};
 }
 
 void MenuScene::select(int index, bool silent) {
-  index = ((index % 2) + 2) % 2;
+  index = ((index % kButtonCount) + kButtonCount) % kButtonCount;
   if (index != selected_) {
     selected_ = index;
-    if (!silent) audio::play(Sfx::Click, 0.6f, 1.0f + index * 0.2f);
+    if (!silent) audio::play(Sfx::Click, 0.6f, 1.0f + index * 0.18f);
   }
 }
 
 void MenuScene::confirm() {
-  audio::play(Sfx::Sparkle);
+  if (selected_ == 2) audio::playDinoRoar(0, 0.75f);
+  else audio::play(Sfx::Sparkle);
   Rectangle r = buttons_[selected_].rect;
   burstStars(particles_, {r.x + r.width * 0.5f, r.y + r.height * 0.5f}, 30);
-  request = selected_ == 0 ? SceneRequest::GoRoad : SceneRequest::GoStage;
+  if (selected_ == 0) request = SceneRequest::GoRoad;
+  else if (selected_ == 1) request = SceneRequest::GoStage;
+  else request = SceneRequest::GoDinos;
 }
 
 void MenuScene::onKey(int key) {
   switch (key) {
     case KEY_LEFT:
     case KEY_A:
+      select(selected_ - 1);
+      break;
+    case KEY_RIGHT:
+    case KEY_D:
+      select(selected_ + 1);
+      break;
     case KEY_ONE:
     case KEY_KP_1:
       select(0);
       break;
-    case KEY_RIGHT:
-    case KEY_D:
     case KEY_TWO:
     case KEY_KP_2:
       select(1);
+      break;
+    case KEY_THREE:
+    case KEY_KP_3:
+      select(2);
       break;
     case KEY_TAB:
     case KEY_UP:
@@ -78,7 +94,7 @@ void MenuScene::onKey(int key) {
 
 void MenuScene::onChar(int cp) {
   // Letters that aren't shortcuts still do something cheerful.
-  if (cp == '1' || cp == '2' || cp == 'a' || cp == 'd' || cp == 'A' || cp == 'D' || cp == ' ') return;
+  if (cp == '1' || cp == '2' || cp == '3' || cp == 'a' || cp == 'd' || cp == 'A' || cp == 'D' || cp == ' ') return;
   Vector2 at{frand(200.0f, CANVAS_W - 200.0f), frand(120.0f, 260.0f)};
   bigText_.showChar(cp, at, colorForChar(cp), 200.0f);
   burstSparkles(particles_, at, colorForChar(cp), 12);
@@ -86,7 +102,7 @@ void MenuScene::onChar(int cp) {
 }
 
 void MenuScene::onClick(Vector2 pos) {
-  for (int i = 0; i < 2; ++i) {
+  for (int i = 0; i < kButtonCount; ++i) {
     if (CheckCollisionPointRec(pos, buttons_[i].rect)) {
       select(i, true);
       confirm();
@@ -100,6 +116,8 @@ void MenuScene::onClick(Vector2 pos) {
 void MenuScene::onName(const std::string& name, NameTheme theme) {
   celebration_.start(name, theme);
   for (Princess& p : dancers_) princessJump(p);
+  dinoTriggerRoar(paradeDino_);
+  dinoTriggerJump(paradeDino_);
   for (Vehicle& v : paradeCars_) v.bounce = 0.3f;
   audio::play(Sfx::Horn, 0.7f, 1.2f);
 }
@@ -109,12 +127,15 @@ void MenuScene::update(const FrameInput& in) {
   Celebration::Event ev = celebration_.update(in.dt, particles_, bigText_);
   if (ev == Celebration::Event::Letter) {
     princessJump(dancers_[(celebration_.lettersShown() - 1) % 2]);
+    dinoTriggerRoar(paradeDino_);
   } else if (ev == Celebration::Event::Finale) {
     for (Princess& p : dancers_) princessPose(p);
+    dinoTriggerJump(paradeDino_);
+    dinoTriggerRoar(paradeDino_);
     for (Vehicle& v : paradeCars_) v.bounce = 0.3f;
   }
   paradeBeat_ += in.dt * 2.0f;
-  for (int i = 0; i < 2; ++i) {
+  for (int i = 0; i < kButtonCount; ++i) {
     bool hover = CheckCollisionPointRec(in.mouse, buttons_[i].rect);
     if (hover && in.idle < 0.1f) select(i, true);
     float target = (i == selected_) ? 1.0f : 0.0f;
@@ -130,6 +151,7 @@ void MenuScene::update(const FrameInput& in) {
     }
   }
   for (Princess& p : dancers_) updatePrincess(p, in.dt);
+  updateDinosaur(paradeDino_, in.dt);
   particles_.update(in.dt);
   bigText_.update(in.dt);
   if (in.idle > 12.0f) {
@@ -174,7 +196,7 @@ void MenuScene::draw(const FrameInput& in) {
   drawFlatText("pick a world", {CANVAS_W * 0.5f, 262.0f}, 40.0f, WHITE, withAlpha(BLACK, 0.35f));
 
   // Buttons.
-  for (int i = 0; i < 2; ++i) {
+  for (int i = 0; i < kButtonCount; ++i) {
     const Button& b = buttons_[i];
     float g = easeOutBack(b.grow) * 0.06f;
     Rectangle r{b.rect.x - b.rect.width * g * 0.5f, b.rect.y - b.rect.height * g * 0.5f, b.rect.width * (1 + g),
@@ -193,34 +215,51 @@ void MenuScene::draw(const FrameInput& in) {
       Vehicle icon;
       icon.type = VehicleType::Car;
       icon.color = Color{255, 90, 80, 255};
-      icon.scale = 2.3f * (1 + g);
+      icon.scale = 1.95f * (1 + g);
       icon.dir = 1.0f;
       icon.age = time_;
-      icon.pos = {center.x - 20.0f, center.y + 70.0f + std::sin(time_ * 4.0f) * 4.0f};
+      icon.pos = {center.x - 15.0f, center.y + 72.0f + std::sin(time_ * 4.0f) * 4.0f};
       icon.bounce = b.grow > 0.5f ? std::fmod(time_, 0.3f) : 0.0f;
       drawVehicle(icon);
       Vehicle plane;
       plane.type = VehicleType::Plane;
       plane.color = Color{245, 245, 255, 255};
-      plane.scale = 0.8f;
+      plane.scale = 0.72f;
       plane.age = time_;
-      plane.pos = {r.x + 150.0f + std::fmod(time_ * 60.0f, r.width - 220.0f), r.y + 150.0f};
+      plane.pos = {r.x + 110.0f + std::fmod(time_ * 55.0f, r.width - 170.0f), r.y + 135.0f};
       drawVehicle(plane);
-    } else {
+    } else if (i == 1) {
       Princess icon;
       icon.style = princessStyle(0);
-      icon.scale = 1.55f * (1 + g);
+      icon.scale = 1.42f * (1 + g);
       icon.lead = true;
-      icon.pos = {center.x, center.y + 150.0f};
+      icon.pos = {center.x, center.y + 140.0f};
       drawPrincess(icon, time_ * 2.0f);
-      for (int k = 0; k < 7; ++k) {
-        float a = time_ * 1.5f + k;
-        drawHeart({center.x + std::cos(a) * 280.0f, center.y - 20.0f + std::sin(a * 1.3f) * 120.0f},
-                  22.0f + 6.0f * std::sin(a * 3.0f), withAlpha(WHITE, 0.6f));
+      for (int k = 0; k < 6; ++k) {
+        float a = time_ * 1.5f + k * 1.05f;
+        drawHeart({center.x + std::cos(a) * 195.0f, center.y - 25.0f + std::sin(a * 1.3f) * 105.0f},
+                  20.0f + 5.0f * std::sin(a * 3.0f), withAlpha(WHITE, 0.6f));
+      }
+    } else {
+      Dinosaur icon;
+      icon.style = dinoStyle(0);
+      icon.scale = 1.40f * (1 + g);
+      icon.facing = 1.0f;
+      icon.pos = {center.x - 24.0f, center.y + 112.0f};
+      if (b.grow > 0.45f || std::fmod(time_, 2.2f) < 0.75f) {
+        icon.roarT = std::fmod(time_, 0.65f);
+      }
+      drawDinosaur(icon, time_, time_ * 2.0f);
+      for (int k = 0; k < 5; ++k) {
+        float a = time_ * 1.8f + k * 1.25f;
+        float nx = center.x + 55.0f + std::cos(a) * 125.0f;
+        float ny = center.y - 70.0f + std::sin(a * 1.4f) * 65.0f;
+        drawMusicNote({nx, ny}, 24.0f + 4.0f * std::sin(a * 2.5f),
+                      withAlpha(rainbow(std::fmod(k / 5.0f + time_ * 0.12f, 1.0f)), 0.85f));
       }
     }
-    drawFlatText(b.title, {center.x, r.y + r.height - 86.0f}, 58.0f, WHITE, withAlpha(BLACK, 0.4f));
-    drawFlatText(b.subtitle, {center.x, r.y + r.height - 38.0f}, 28.0f, withAlpha(WHITE, 0.85f),
+    drawFlatText(b.title, {center.x, r.y + r.height - 86.0f}, 48.0f, WHITE, withAlpha(BLACK, 0.4f));
+    drawFlatText(b.subtitle, {center.x, r.y + r.height - 38.0f}, 26.0f, withAlpha(WHITE, 0.85f),
                  withAlpha(BLACK, 0.3f));
   }
 
@@ -228,6 +267,7 @@ void MenuScene::draw(const FrameInput& in) {
   DrawRectangle(0, 1000, CANVAS_W, 80, withAlpha(palette::INK, 0.35f));
   for (const Vehicle& v : paradeCars_) drawVehicle(v);
   for (const Princess& p : dancers_) drawPrincess(p, paradeBeat_);
+  drawDinosaur(paradeDino_, time_, paradeBeat_);
 
   particles_.draw();
   bigText_.draw();

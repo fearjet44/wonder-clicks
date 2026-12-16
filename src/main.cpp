@@ -12,7 +12,7 @@ void printUsage() {
       "Usage: parade [options]\n"
       "  --windowed            start in a resizable window instead of borderless fullscreen\n"
       "  --size WxH            window size for --windowed (default 1600x900)\n"
-      "  --scene menu|road|stage  skip straight to a world\n"
+      "  --scene menu|road|stage|dinos  skip straight to a world\n"
       "  --mute                no audio at all\n"
       "  --names FILE          TOML file of special names (default ~/.config/parade/names.toml)\n"
       "  --screenshot DIR      render each world once to DIR/*.png and exit (headless friendly)\n"

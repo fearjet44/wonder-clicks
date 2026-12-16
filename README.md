@@ -4,7 +4,7 @@
 A first computer game for very small people, written in C++ with [raylib](https://www.raylib.com/).
 Built for [Omarchy](https://omarchy.org/) (Arch Linux + Hyprland), runs on any Linux desktop.
 
-Parade has two worlds picked from a giant two-button menu:
+Parade has three worlds picked from a giant three-button menu:
 
 - **Vehicles** – a road, a railway, a river and a sky. Every key sends a vehicle across the screen
   (car, truck, bus, fire engine, tractor, train, boat, plane, helicopter, rocket) and shows the
@@ -14,6 +14,11 @@ Parade has two worlds picked from a giant two-button menu:
   of a LED wall and a glow-stick crowd. Arrow keys move the lead singer, Up jumps, Down spins,
   Space strikes a pose, letters fire hearts / stars / confetti / light changes, keys 1-4 switch songs,
   clicking a princess hands her the microphone so she becomes the one you control.
+- **Dino Music** – eight colourful dinosaurs (T-Rex, Brontosaurus, Triceratops, Stegosaurus,
+  Ankylosaurus, Parasaurolophus, Pterodactyl and a baby hatchling) lined up behind giant rainbow
+  scale keys. Hit scale keys `A S D F G H J K` or `1-8` (or click and drag across the keys and
+  dinosaurs) to make music with their pitched roars. Switch between Major, Pentatonic and Dino
+  Blues scales, toggle a jungle groove beat on the volcano, or let the band perform a tune.
 
 Typing a kid's name (see [Easter egg](#easter-egg)) spells it out huge with a fanfare in any world.
 
@@ -70,7 +75,7 @@ Command line options:
 ```
 parade --windowed              start in a 1600x900 window
 parade --size 1280x720         custom window size (implies --windowed)
-parade --scene road|stage      skip the menu
+parade --scene road|stage|dinos  skip the menu
 parade --mute                  no audio
 parade --names FILE            TOML file of special names (default ~/.config/parade/names.toml)
 parade --screenshot DIR        render each world once to DIR/*.png and exit (works under Xvfb)
@@ -96,7 +101,19 @@ parade --screenshot DIR        render each world once to DIR/*.png and exit (wor
   choice is remembered until the game is closed
 - click anywhere else: sparkles; click the ceiling: change the lights
 
-If nobody touches anything for a while both worlds keep playing by themselves.
+**Dino Music**
+
+- `A S D F G H J K` or `1 2 3 4 5 6 7 8`: roar each of the eight dinosaurs on the musical scale
+  (Do Re Mi Fa Sol La Ti Do)
+- any other letter: maps left-to-right across the eight dinosaurs and pops the letter huge
+- click or drag across the dinosaurs or rainbow scale keys: roar individual notes or play a glissando
+- Left / Right: step down / up the scale; Up: dino jump arpeggio; Down: ground-shaking stomp
+- Space / Enter: full dino chorus roar in harmony
+- `9` (or click the scale pill): cycle Major Scale, Pentatonic and Dino Blues
+- `Tab` (or click the volcano / beat pill): toggle the prehistoric jungle drum groove
+- `0` (or click the play tune pill): the dinosaurs roar a short melody together
+
+If nobody touches anything for a while all three worlds keep playing by themselves.
 
 ## Easter egg
 
@@ -120,6 +137,9 @@ src/scene.hpp         Scene interface
 src/menu_scene.*      world picker
 src/road_scene.*      Vehicles world
 src/stage_scene.*     Princess Stage world
+src/dino_scene.*      Dino Music world
+src/dino_scale.*      musical scale intervals and keyboard-to-dinosaur mapping
+src/dinosaurs.*       procedural drawing of the eight dinosaur species
 src/vehicles.*        procedural drawing of the ten vehicle types
 src/princess.*        procedural princess drawing and poses
 src/particles.*       hearts, stars, confetti, sparkles, smoke, bubbles, notes

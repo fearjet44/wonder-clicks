@@ -5,9 +5,9 @@
 # Super+Space menu reads.
 
 pkgname=parade
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
-pkgdesc='Toddler game of vehicles and a princess stage'
+pkgdesc='Toddler game of vehicles, a princess stage, and musical dinosaurs'
 arch=('x86_64' 'aarch64')
 url='https://github.com/fearjet44/wonder-clicks'
 license=('LicenseRef-None')
