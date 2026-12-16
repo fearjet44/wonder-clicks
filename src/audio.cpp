@@ -1,5 +1,6 @@
 #include "audio.hpp"
 
+#include "dino_scale.hpp"
 #include "raylib.h"
 #include "shapes.hpp"
 
@@ -282,102 +283,139 @@ Buf makeSfx(Sfx s) {
   return b;
 }
 
-Buf makeDinoRoar(int index) {
-  // Eight distinct prehistoric voices tuned cleanly to C4..C5 so hitting scale
-  // keys plays real melodies with unmistakable dinosaur roar character.
+Buf makeDinoRoar(int index, int octaveOffset) {
+  // Eight distinct prehistoric voices synthesized cleanly across 5 octaves
+  // (octaveOffset -2..+2 around C3..C4) with dual-formant throat/snout cavities
+  // and organic asymmetric vocal-fold growl for a real dinosaur roar.
   struct VoiceSpec {
-    int midi;
-    float dur;
+    int semitone;
+    float baseDur;
     float subMix;
     float scoop;
     float growlHz;
     float growlDepth;
-    float formantLo;
-    float formantHi;
+    float f1Lo;
+    float f1Hi;
+    float f2Lo;
+    float f2Hi;
     float breathAmp;
     float vibHz;
   };
   static const VoiceSpec kVoices[audio::kDinoRoarCount] = {
-      // 0: T-Rex (C4 + C3 chest growl)
-      {60, 0.64f, 0.55f, 0.10f, 31.0f, 0.46f, 540.0f, 980.0f, 0.20f, 5.2f},
-      // 1: Brontosaurus (D4 + warm booming horn)
-      {62, 0.62f, 0.44f, 0.08f, 27.0f, 0.34f, 600.0f, 1060.0f, 0.15f, 5.0f},
-      // 2: Triceratops (E4 brassy trumpet roar)
-      {64, 0.58f, 0.35f, 0.09f, 35.0f, 0.40f, 680.0f, 1220.0f, 0.17f, 5.8f},
-      // 3: Stegosaurus (F4 woody resonant roar)
-      {65, 0.56f, 0.26f, 0.08f, 38.0f, 0.36f, 760.0f, 1320.0f, 0.15f, 6.0f},
-      // 4: Ankylosaurus (G4 punchy melodic bark-roar)
-      {67, 0.54f, 0.20f, 0.09f, 40.0f, 0.38f, 840.0f, 1440.0f, 0.16f, 6.2f},
-      // 5: Parasaurolophus (A4 singing crest horn-roar)
-      {69, 0.54f, 0.12f, 0.07f, 34.0f, 0.26f, 920.0f, 1560.0f, 0.13f, 6.4f},
-      // 6: Pterodactyl (B4 soaring melodic cry)
-      {71, 0.52f, 0.06f, 0.11f, 44.0f, 0.32f, 1060.0f, 1780.0f, 0.18f, 7.0f},
-      // 7: Baby Dino (C5 chirpy squeaky rawr!)
-      {72, 0.48f, 0.04f, 0.12f, 48.0f, 0.34f, 1180.0f, 1960.0f, 0.14f, 7.2f},
+      // 0: T-Rex (C) - colossal chesty bass roar
+      {0, 0.72f, 0.62f, 0.14f, 25.0f, 0.56f, 240.0f, 440.0f, 620.0f, 1180.0f, 0.28f, 4.8f},
+      // 1: Brontosaurus (D) - deep booming horn-roar
+      {2, 0.70f, 0.52f, 0.11f, 22.0f, 0.44f, 260.0f, 460.0f, 660.0f, 1220.0f, 0.22f, 4.6f},
+      // 2: Triceratops (E) - bold brassy snarl-roar
+      {4, 0.66f, 0.42f, 0.12f, 29.0f, 0.50f, 290.0f, 520.0f, 740.0f, 1360.0f, 0.25f, 5.4f},
+      // 3: Stegosaurus (F) - woody resonant beast roar
+      {5, 0.64f, 0.34f, 0.10f, 32.0f, 0.45f, 320.0f, 560.0f, 800.0f, 1440.0f, 0.22f, 5.6f},
+      // 4: Ankylosaurus (G) - punchy guttural bark-roar
+      {7, 0.62f, 0.28f, 0.11f, 34.0f, 0.48f, 350.0f, 600.0f, 860.0f, 1540.0f, 0.23f, 5.8f},
+      // 5: Parasaurolophus (A) - resonant musical crest-horn roar
+      {9, 0.60f, 0.18f, 0.09f, 28.0f, 0.34f, 380.0f, 640.0f, 940.0f, 1660.0f, 0.18f, 6.0f},
+      // 6: Pterodactyl (B) - fierce soaring melodic screech-roar
+      {11, 0.58f, 0.10f, 0.13f, 38.0f, 0.40f, 420.0f, 720.0f, 1080.0f, 1900.0f, 0.24f, 6.6f},
+      // 7: Baby Dino (C+1) - punchy chirpy rawr!
+      {12, 0.54f, 0.08f, 0.13f, 42.0f, 0.40f, 460.0f, 780.0f, 1180.0f, 2060.0f, 0.19f, 6.8f},
   };
 
-  const VoiceSpec& v = kVoices[((index % audio::kDinoRoarCount) + audio::kDinoRoarCount) % audio::kDinoRoarCount];
-  const float f0 = midiHz(v.midi);
-  const int n = static_cast<int>(v.dur * SR);
+  int idx = ((index % audio::kDinoRoarCount) + audio::kDinoRoarCount) % audio::kDinoRoarCount;
+  int oct = clampDinoOctave(octaveOffset);
+  const VoiceSpec& v = kVoices[idx];
+
+  const int midi = kDinoBaseRootMidi + oct * 12 + v.semitone;
+  const float f0 = midiHz(midi);
+  // Deeper octaves linger heavier; higher octaves stay snappy and chirpy.
+  const float dur = clampf(v.baseDur * (1.0f - oct * 0.11f), 0.42f, 0.90f);
+  const float formantScale = std::pow(2.0f, oct * 0.32f);
+  const float growlScale = std::pow(2.0f, oct * 0.22f);
+  const float extraGrit = oct < 0 ? static_cast<float>(-oct) * 0.10f : 0.0f;
+
+  const int n = static_cast<int>(dur * SR);
   Buf b(static_cast<size_t>(n) + 1, 0.0f);
 
-  std::mt19937 noiseEng{static_cast<unsigned>(9001 + index * 137)};
+  std::mt19937 noiseEng{static_cast<unsigned>(9001 + idx * 137 + (oct + 3) * 997)};
   std::uniform_real_distribution<float> noiseDist{-1.0f, 1.0f};
 
   float phase = 0.0f;
   float detunePhase = 0.0f;
   float subPhase = 0.0f;
-  float lp = 0.0f, bp = 0.0f;
+  float oct2Phase = 0.0f;
+  float f1Lp = 0.0f, f1Bp = 0.0f;
+  float f2Lp = 0.0f, f2Bp = 0.0f;
   float nLp = 0.0f, nBp = 0.0f;
+
+  const float scoopDepth = clampf(v.scoop + (oct < 0 ? 0.03f * (-oct) : 0.0f), 0.06f, 0.22f);
+  const float tailDropAmt = oct < 0 ? 0.085f : 0.055f;
+  const float growlDepth = clampf(v.growlDepth + extraGrit, 0.25f, 0.72f);
+  const float growlHz1 = v.growlHz * growlScale;
+  const float growlHz2 = growlHz1 * 1.37f;  // inharmonic pair for organic beast rattle
+  // For ultra-deep octaves (< 115 Hz), reinforce the 2nd harmonic so laptop
+  // speakers still reproduce the exact musical pitch clearly with huge rumble.
+  const float upperHarmBoost = clampf((130.0f - f0) / 100.0f, 0.0f, 0.65f);
+  const float subMix = (f0 > 70.0f) ? v.subMix : v.subMix * 0.45f;
 
   for (int i = 0; i < n; ++i) {
     float t = static_cast<float>(i) / SR;
-    // Expressive roar pitch scoop up into exact scale note, then steady pitch.
-    float scoop = 1.0f - v.scoop * std::exp(-t * 36.0f);
-    float tailDrop = (t > v.dur * 0.74f) ? (1.0f - 0.04f * ((t - v.dur * 0.74f) / (v.dur * 0.26f))) : 1.0f;
-    float vibAmt = clampf((t - 0.08f) / 0.14f, 0.0f, 1.0f);
-    float vib = 1.0f + 0.0085f * vibAmt * std::sin(TWO_PI * v.vibHz * t);
+    // Expressive roar pitch contour: fierce scoop up into exact scale note,
+    // steady resonant body, and a growling breath release at the tail.
+    float scoop = 1.0f - scoopDepth * std::exp(-t * (oct < 0 ? 24.0f : 34.0f));
+    float tailDrop = (t > dur * 0.68f) ? (1.0f - tailDropAmt * ((t - dur * 0.68f) / (dur * 0.32f))) : 1.0f;
+    float vibAmt = clampf((t - 0.09f) / 0.16f, 0.0f, 1.0f);
+    float vib = 1.0f + 0.010f * vibAmt * std::sin(TWO_PI * v.vibHz * t);
     float f = f0 * scoop * tailDrop * vib;
 
-    float growlEnv = std::exp(-t * 2.5f);
-    float growlWave = std::sin(TWO_PI * v.growlHz * t);
-    float rattle = 1.0f - v.growlDepth * growlEnv * (0.5f + 0.5f * growlWave);
+    float growlEnv = 0.35f + 0.65f * std::exp(-t * 1.9f);
+    float gWave = 0.65f * std::sin(TWO_PI * growlHz1 * t) + 0.35f * std::sin(TWO_PI * growlHz2 * t);
+    float rattle = 1.0f - growlDepth * growlEnv * clampf(0.5f + 0.5f * gWave, 0.0f, 1.0f);
 
     phase += f / SR;
-    detunePhase += (f * 1.007f) / SR;
+    detunePhase += (f * 1.0085f) / SR;
     subPhase += (f * 0.5f) / SR;
-    float phRasp = phase + 0.008f * v.growlDepth * growlEnv * growlWave;
+    oct2Phase += (f * 2.0f) / SR;
+    float phRasp = phase + 0.014f * growlDepth * growlEnv * gWave;
 
-    // Glottal waveform: rich dual sawtooth + sub-octave chest resonance.
-    float core = 0.62f * osc(WaveShape::Saw, phRasp) + 0.38f * osc(WaveShape::Saw, detunePhase);
+    // Glottal waveform: gritty dual sawtooth + sub-octave chest + low-end clarity harmonic.
+    float core = 0.60f * osc(WaveShape::Saw, phRasp) + 0.40f * osc(WaveShape::Saw, detunePhase);
     float sub = 0.55f * osc(WaveShape::Saw, subPhase) + 0.45f * std::sin(TWO_PI * subPhase);
-    float raw = (core + v.subMix * sub) * rattle;
+    float harm2 = osc(WaveShape::Saw, oct2Phase) * 0.55f + std::sin(TWO_PI * oct2Phase) * 0.45f;
+    float raw = (core + subMix * sub + upperHarmBoost * harm2) * rattle;
 
-    // Chamberlin 2-pole SVF vowel formant ("Rrr-AAAHH-ooh") as the jaw opens.
-    float open = std::sin(clampf(t / (v.dur * 0.62f), 0.0f, 1.0f) * PI_F);
-    float fc = clampf(lerpf(v.formantLo, v.formantHi, open), 220.0f, 3400.0f);
-    float fsv = 2.0f * std::sin(PI_F * fc / SR);
-    float q = 0.45f;
-    lp += fsv * bp;
-    float hp = raw - lp - q * bp;
-    bp += fsv * hp;
-    float voiced = bp * 0.78f + lp * 0.52f;
+    // Mouth-opening curve ("RRR-AAAHH-ooh") driving dual vocal-tract formants.
+    float open = std::sin(clampf(t / (dur * 0.64f), 0.0f, 1.0f) * PI_F);
 
-    // Pure harmonic anchor keeps melodies unmistakably in tune even in chords.
-    float anchor = std::sin(TWO_PI * phase) * 0.24f + osc(WaveShape::Tri, phase) * 0.10f;
+    // Formant 1 (deep chest/throat cavity).
+    float fc1 = clampf(lerpf(v.f1Lo, v.f1Hi, open) * formantScale, 150.0f, 1600.0f);
+    float fsv1 = 2.0f * std::sin(PI_F * fc1 / SR);
+    f1Lp += fsv1 * f1Bp;
+    float f1Hp = raw - f1Lp - 0.50f * f1Bp;
+    f1Bp += fsv1 * f1Hp;
 
-    // Breathy roaring air filtered around the same mouth cavity formant.
+    // Formant 2 (open-jaw roaring snarl cavity).
+    float fc2 = clampf(lerpf(v.f2Lo, v.f2Hi, open) * formantScale, 360.0f, 3800.0f);
+    float fsv2 = 2.0f * std::sin(PI_F * fc2 / SR);
+    f2Lp += fsv2 * f2Bp;
+    float f2Hp = raw - f2Lp - 0.42f * f2Bp;
+    f2Bp += fsv2 * f2Hp;
+
+    float voiced = f1Bp * 0.58f + f1Lp * 0.34f + f2Bp * 0.68f;
+
+    // Pitch anchor keeps melodies unmistakably readable across all 5 octaves.
+    float anchor = std::sin(TWO_PI * phase) * 0.16f + osc(WaveShape::Tri, oct2Phase) * (0.08f + upperHarmBoost * 0.14f);
+
+    // Breathy roaring snarl air sculpted by the open-jaw formant + throat rattle.
     float nx = noiseDist(noiseEng);
-    float nfsv = 2.0f * std::sin(PI_F * clampf(fc * 1.25f, 350.0f, 4200.0f) / SR);
+    float nfsv = 2.0f * std::sin(PI_F * clampf(fc2 * 1.15f, 320.0f, 4400.0f) / SR);
     nLp += nfsv * nBp;
-    float nHp = nx - nLp - 0.55f * nBp;
+    float nHp = nx - nLp - 0.52f * nBp;
     nBp += nfsv * nHp;
-    float breathEnv = std::exp(-t * 3.8f) * (0.4f + 0.6f * open);
-    float breath = nBp * v.breathAmp * breathEnv * rattle;
+    float breathEnv = std::exp(-t * 2.8f) * (0.45f + 0.55f * open);
+    float breath = nBp * (v.breathAmp + extraGrit * 0.25f) * breathEnv * rattle;
 
-    float e = env(t, v.dur, 0.022f, 0.15f) * std::exp(-1.15f * t);
+    float e = env(t, dur, oct < 0 ? 0.032f : 0.022f, 0.18f) * std::exp(-(oct < 0 ? 0.85f : 1.15f) * t);
     float sample = (voiced * 0.72f + anchor + breath) * e;
-    b[i] = std::tanh(sample * 1.25f) * 0.78f;
+    b[i] = std::tanh(sample * 1.38f) * 0.80f;
   }
   return b;
 }
@@ -664,7 +702,7 @@ bool g_ready = false;
 bool g_inited = false;
 std::array<SoundPool, static_cast<size_t>(Sfx::Count)> g_sfx;
 std::array<SoundPool, kNoteCount> g_notes;
-std::array<SoundPool, audio::kDinoRoarCount> g_dinoRoars;
+std::array<std::array<SoundPool, audio::kDinoRoarCount>, kDinoOctaveCount> g_dinoRoars;
 std::array<RenderedSong, kSongCount> g_songs;
 std::array<Music, kSongCount> g_music{};
 std::array<bool, kSongCount> g_musicValid{};
@@ -722,7 +760,10 @@ void init() {
   if (!g_ready) TraceLog(LOG_WARNING, "PARADE: no audio device, running silent");
   for (int i = 0; i < static_cast<int>(Sfx::Count); ++i) g_sfx[i] = makePool(makeSfx(static_cast<Sfx>(i)));
   for (int i = 0; i < kNoteCount; ++i) g_notes[i] = makePool(makeNote(i));
-  for (int i = 0; i < audio::kDinoRoarCount; ++i) g_dinoRoars[i] = makePool(makeDinoRoar(i));
+  for (int oct = kDinoOctaveMin; oct <= kDinoOctaveMax; ++oct) {
+    int bank = dinoOctaveBankIndex(oct);
+    for (int i = 0; i < audio::kDinoRoarCount; ++i) g_dinoRoars[bank][i] = makePool(makeDinoRoar(i, oct));
+  }
   for (int i = 0; i < kSongCount; ++i) {
     g_songs[i] = renderSong(kSongs[i]);
     if (g_ready) {
@@ -751,7 +792,8 @@ void shutdown() {
   stopSong();
   for (auto& p : g_sfx) unloadPool(p);
   for (auto& p : g_notes) unloadPool(p);
-  for (auto& p : g_dinoRoars) unloadPool(p);
+  for (auto& bank : g_dinoRoars)
+    for (auto& p : bank) unloadPool(p);
   for (int i = 0; i < kSongCount; ++i)
     if (g_musicValid[i]) UnloadMusicStream(g_music[i]);
   if (g_dinoGrooveValid) {
@@ -784,9 +826,10 @@ void playLetter(int codepoint, float volume) {
   else playNote(std::abs(c) % kNoteCount, volume);
 }
 
-void playDinoRoar(int scaleIndex, float volume, float pitchMult) {
+void playDinoRoar(int scaleIndex, float volume, float pitchMult, int octaveOffset) {
   int idx = ((scaleIndex % kDinoRoarCount) + kDinoRoarCount) % kDinoRoarCount;
-  playPool(g_dinoRoars[idx], volume, pitchMult);
+  int bank = dinoOctaveBankIndex(octaveOffset);
+  playPool(g_dinoRoars[bank][idx], volume, pitchMult);
 }
 
 void startDinoGroove() {

@@ -39,6 +39,7 @@ class DinoScene : public Scene {
   void triggerStomp();
   void triggerVolcano(bool toggleBeat);
   void cycleScale();
+  void changeOctave(int delta);
   void toggleGroove();
   void startDemoTune();
   void queueNote(int dinoIndex, float delay, float volume = 0.85f, bool jump = false);
@@ -46,6 +47,7 @@ class DinoScene : public Scene {
   Rectangle padRect(int index) const;
   Rectangle volcanoHitbox() const;
   Rectangle scalePillRect() const;
+  Rectangle octavePillRect() const;
   Rectangle beatPillRect() const;
   Rectangle tunePillRect() const;
   void updateCelebration(float dt);
@@ -64,6 +66,7 @@ class DinoScene : public Scene {
   Celebration celebration_;
 
   DinoScaleMode scaleMode_ = DinoScaleMode::Major;
+  int octaveOffset_ = 0;
   int cursorIndex_ = 0;
   int lastDragIndex_ = -1;
   int demoIndex_ = 0;

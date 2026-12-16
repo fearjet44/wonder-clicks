@@ -38,10 +38,11 @@ void playNote(int index, float volume = 1.0f);
 // Maps a typed character to a note so the keyboard behaves like a xylophone.
 void playLetter(int codepoint, float volume = 1.0f);
 
-// Musical dinosaur roars tuned to an 8-note C major scale (index 0..7: C4..C5).
+// Musical dinosaur roars tuned to an 8-note C major scale across 5 octaves
+// (octaveOffset in [-2..+2], where 0 is C3..C4 classic dino register).
 // Pass pitchMult to shift into alternate scales while keeping each dino's voice.
 constexpr int kDinoRoarCount = 8;
-void playDinoRoar(int scaleIndex, float volume = 1.0f, float pitchMult = 1.0f);
+void playDinoRoar(int scaleIndex, float volume = 1.0f, float pitchMult = 1.0f, int octaveOffset = 0);
 // Optional prehistoric jungle groove that drives beat() for DinoScene.
 void startDinoGroove();
 void stopDinoGroove();

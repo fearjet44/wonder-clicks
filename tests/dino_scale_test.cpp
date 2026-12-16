@@ -80,6 +80,24 @@ void testSpatialKeyboardRowsAndControls() {
   expect(mapCharToDino(' ').dinoIndex == -1, "Space should be reserved for chorus roar");
   expect(mapCharToDino('9').dinoIndex == -1, "9 should be reserved for scale switch");
   expect(mapCharToDino('0').dinoIndex == -1, "0 should be reserved for demo tune");
+  expect(mapCharToDino('-').dinoIndex == -1, "- should be reserved for octave down");
+  expect(mapCharToDino('=').dinoIndex == -1, "= should be reserved for octave up");
+  expect(mapCharToDino('+').dinoIndex == -1, "+ should be reserved for octave up");
+  expect(mapCharToDino('[').dinoIndex == -1, "[ should be reserved for octave down");
+  expect(mapCharToDino(']').dinoIndex == -1, "] should be reserved for octave up");
+}
+
+void testOctaveShifting() {
+  expect(clampDinoOctave(-5) == kDinoOctaveMin, "Octave should clamp at min");
+  expect(clampDinoOctave(5) == kDinoOctaveMax, "Octave should clamp at max");
+  expect(dinoOctaveBankIndex(kDinoOctaveMin) == 0, "Min octave bank index should be 0");
+  expect(dinoOctaveBankIndex(kDinoOctaveMax) == kDinoOctaveCount - 1, "Max octave bank index should be count - 1");
+  expect(dinoMidiNote(DinoScaleMode::Major, 0, 0) == 48, "Default C dino should start at deep C3 (MIDI 48)");
+  expect(dinoMidiNote(DinoScaleMode::Major, 0, -2) == 24, "Mega -2 C dino should drop to C1 (MIDI 24)");
+  expect(dinoMidiNote(DinoScaleMode::Major, 7, 2) == 84, "Baby +2 high C dino should reach C6 (MIDI 84)");
+  expect(std::string(dinoOctaveName(-2)) == "Mega -2", "Octave -2 label mismatch");
+  expect(std::string(dinoOctaveName(0)) == "Roar 0", "Octave 0 label mismatch");
+  expect(std::string(dinoOctaveName(2)) == "Baby +2", "Octave +2 label mismatch");
 }
 
 void testLabelsAndWrapping() {
@@ -99,6 +117,7 @@ int main() {
   testAlternateScalesAscending();
   testDirectScaleKeys();
   testSpatialKeyboardRowsAndControls();
+  testOctaveShifting();
   testLabelsAndWrapping();
   if (g_failures > 0) {
     std::cerr << g_failures << " dino scale test failure(s)\n";

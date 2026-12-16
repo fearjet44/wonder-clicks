@@ -47,6 +47,7 @@ void DinoScene::enter() {
   }
 
   scaleMode_ = DinoScaleMode::Major;
+  octaveOffset_ = 0;
   cursorIndex_ = 0;
   lastDragIndex_ = -1;
   demoIndex_ = 0;
@@ -71,9 +72,11 @@ Rectangle DinoScene::volcanoHitbox() const {
 
 Rectangle DinoScene::scalePillRect() const { return {24.0f, 20.0f, 345.0f, 44.0f}; }
 
-Rectangle DinoScene::beatPillRect() const { return {385.0f, 20.0f, 395.0f, 44.0f}; }
+Rectangle DinoScene::octavePillRect() const { return {385.0f, 20.0f, 320.0f, 44.0f}; }
 
-Rectangle DinoScene::tunePillRect() const { return {796.0f, 20.0f, 240.0f, 44.0f}; }
+Rectangle DinoScene::beatPillRect() const { return {721.0f, 20.0f, 395.0f, 44.0f}; }
+
+Rectangle DinoScene::tunePillRect() const { return {1132.0f, 20.0f, 240.0f, 44.0f}; }
 
 void DinoScene::triggerDino(int index, int codepoint, float volume, bool showNoteText) {
   index = ((index % kDinoScaleNotes) + kDinoScaleNotes) % kDinoScaleNotes;
@@ -85,7 +88,7 @@ void DinoScene::triggerDino(int index, int codepoint, float volume, bool showNot
   padGlow_[index] = 1.0f;
 
   float pitchMult = dinoScalePitchMult(scaleMode_, index);
-  audio::playDinoRoar(index, volume, pitchMult);
+  audio::playDinoRoar(index, volume, pitchMult, octaveOffset_);
 
   Vector2 mouth = dinoMouthPos(d);
   burstNotes(particles_, mouth, d.style.keyColor, 6);
@@ -117,7 +120,7 @@ void DinoScene::triggerChorus() {
     burstNotes(particles_, dinoMouthPos(dinos_[i]), dinos_[i].style.keyColor, 4);
   }
   for (int idx : chord) {
-    audio::playDinoRoar(idx, 0.72f, dinoScalePitchMult(scaleMode_, idx));
+    audio::playDinoRoar(idx, 0.72f, dinoScalePitchMult(scaleMode_, idx), octaveOffset_);
   }
   triggerVolcano(false);
   shake_ = 0.28f;
@@ -127,7 +130,7 @@ void DinoScene::triggerChorus() {
 void DinoScene::triggerStomp() {
   hintTimer_ = 0.0f;
   audio::play(Sfx::Stomp, 0.95f, frand(0.92f, 1.08f));
-  audio::playDinoRoar(0, 0.75f, dinoScalePitchMult(scaleMode_, 0) * 0.85f);
+  audio::playDinoRoar(0, 0.80f, dinoScalePitchMult(scaleMode_, 0), std::max(kDinoOctaveMin, octaveOffset_ - 1));
   shake_ = 0.42f;
   for (int i = 0; i < kDinoScaleNotes; ++i) {
     dinoTriggerStomp(dinos_[i]);
@@ -160,6 +163,25 @@ void DinoScene::cycleScale() {
   queueNote(2, 0.12f, 0.78f, false);
   queueNote(4, 0.24f, 0.78f, false);
   queueNote(7, 0.36f, 0.85f, true);
+}
+
+void DinoScene::changeOctave(int delta) {
+  hintTimer_ = 0.0f;
+  int next = clampDinoOctave(octaveOffset_ + delta);
+  bool changed = (next != octaveOffset_);
+  octaveOffset_ = next;
+  bannerText_ = std::string("OCTAVE: ") + dinoOctaveName(octaveOffset_);
+  bannerTimer_ = 2.0f;
+  if (delta < 0) {
+    shake_ = std::max(shake_, changed ? 0.24f : 0.10f);
+    for (Dinosaur& d : dinos_) dinoTriggerStomp(d);
+    if (changed) audio::play(Sfx::Stomp, 0.45f, 0.95f);
+  } else if (delta > 0) {
+    for (Dinosaur& d : dinos_) dinoTriggerJump(d);
+  }
+  // Immediately preview the active dinosaur's roar at the new octave.
+  queue_.clear();
+  triggerDino(cursorIndex_, 0, 0.92f, false);
 }
 
 void DinoScene::toggleGroove() {
@@ -227,6 +249,14 @@ void DinoScene::onChar(int cp) {
     startDemoTune();
     return;
   }
+  if (cp == '-' || cp == '_' || cp == '[') {
+    changeOctave(-1);
+    return;
+  }
+  if (cp == '=' || cp == '+' || cp == ']') {
+    changeOctave(1);
+    return;
+  }
   DinoKeyHit hit = mapCharToDino(cp);
   if (hit.dinoIndex < 0) return;
   hintTimer_ = 0.0f;
@@ -266,6 +296,12 @@ void DinoScene::onKey(int key) {
     case KEY_TAB:
       toggleGroove();
       break;
+    case KEY_PAGE_DOWN:
+      changeOctave(-1);
+      break;
+    case KEY_PAGE_UP:
+      changeOctave(1);
+      break;
     default:
       break;
   }
@@ -275,6 +311,11 @@ void DinoScene::onClick(Vector2 pos) {
   hintTimer_ = 0.0f;
   if (CheckCollisionPointRec(pos, scalePillRect())) {
     cycleScale();
+    return;
+  }
+  if (CheckCollisionPointRec(pos, octavePillRect())) {
+    Rectangle r = octavePillRect();
+    changeOctave(pos.x < r.x + r.width * 0.5f ? -1 : 1);
     return;
   }
   if (CheckCollisionPointRec(pos, beatPillRect())) {
@@ -362,7 +403,9 @@ void DinoScene::update(const FrameInput& in) {
   queue_.erase(std::remove_if(queue_.begin(), queue_.end(), [](const QueuedRoar& q) { return q.delay <= 0.0f; }),
                queue_.end());
 
+  float targetScale = 0.85f * (1.0f - octaveOffset_ * 0.065f);
   for (int i = 0; i < kDinoScaleNotes; ++i) {
+    dinos_[i].scale = lerpf(dinos_[i].scale, targetScale, 1.0f - std::pow(0.002f, in.dt));
     updateDinosaur(dinos_[i], in.dt);
     padGlow_[i] = std::max(0.0f, padGlow_[i] - in.dt * 2.2f);
   }
@@ -570,6 +613,19 @@ void DinoScene::drawHud() const {
   };
 
   drawPill(scalePillRect(), std::string("scale: ") + dinoScaleModeName(scaleMode_) + "  (9)", palette::LEMON);
+  {
+    Rectangle r = octavePillRect();
+    DrawRectangleRounded(r, 0.5f, 8, withAlpha(BLACK, 0.45f));
+    Color minusCol = (octaveOffset_ > kDinoOctaveMin) ? palette::CORAL : Color{110, 110, 125, 255};
+    Color plusCol = (octaveOffset_ < kDinoOctaveMax) ? palette::SKY_BLUE : Color{110, 110, 125, 255};
+    DrawCircleV({r.x + 24.0f, r.y + r.height * 0.5f}, 14.0f, minusCol);
+    drawFlatText("-", {r.x + 24.0f, r.y + r.height * 0.5f - 1.0f}, 28.0f, WHITE, withAlpha(BLACK, 0.35f));
+    DrawCircleV({r.x + r.width - 24.0f, r.y + r.height * 0.5f}, 14.0f, plusCol);
+    drawFlatText("+", {r.x + r.width - 24.0f, r.y + r.height * 0.5f - 1.0f}, 28.0f, WHITE, withAlpha(BLACK, 0.35f));
+    std::string octTxt = std::string("oct: ") + dinoOctaveName(octaveOffset_);
+    drawFlatText(octTxt.c_str(), {r.x + r.width * 0.5f, r.y + r.height * 0.5f}, 25.0f, WHITE,
+                 withAlpha(BLACK, 0.35f));
+  }
   bool groove = audio::dinoGroovePlaying();
   drawPill(beatPillRect(), std::string("beat: ") + (groove ? "Jungle Groove" : "Free Play") + "  (Tab)",
            groove ? palette::MINT : Color{170, 170, 185, 255});
@@ -584,7 +640,7 @@ void DinoScene::drawHud() const {
 
   if (hintTimer_ > 0.0f) {
     float a = clampf(hintTimer_, 0.0f, 1.0f);
-    drawFlatText("hit A-K or 1-8 (or click & drag!) to roar a scale, space for chorus, down to stomp",
+    drawFlatText("hit A-K or 1-8 to roar a scale, - / + drops or raises octaves, space for chorus",
                  {CANVAS_W * 0.5f, 94.0f}, 30.0f, withAlpha(WHITE, a), withAlpha(BLACK, 0.45f * a));
   }
 }

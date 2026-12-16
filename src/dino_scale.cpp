@@ -1,5 +1,6 @@
 #include "dino_scale.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
@@ -18,15 +19,34 @@ int modeIndex(DinoScaleMode mode) {
 }
 
 constexpr int kSemitones[static_cast<int>(DinoScaleMode::Count)][kDinoScaleNotes] = {
-    // Major: C4 D4 E4 F4 G4 A4 B4 C5
+    // Major: Do Re Mi Fa Sol La Ti Do
     {0, 2, 4, 5, 7, 9, 11, 12},
-    // Pentatonic: C4 D4 E4 G4 A4 C5 D5 E5
+    // Pentatonic: Do Re Mi Sol La Do Re Mi
     {0, 2, 4, 7, 9, 12, 14, 16},
-    // Dino Blues: C4 Eb4 F4 Gb4 G4 Bb4 C5 Eb5
+    // Dino Blues: C Eb F Gb G Bb C Eb
     {0, 3, 5, 6, 7, 10, 12, 15},
 };
 
 }  // namespace
+
+int clampDinoOctave(int octaveOffset) {
+  return std::clamp(octaveOffset, kDinoOctaveMin, kDinoOctaveMax);
+}
+
+int dinoOctaveBankIndex(int octaveOffset) {
+  return clampDinoOctave(octaveOffset) - kDinoOctaveMin;
+}
+
+const char* dinoOctaveName(int octaveOffset) {
+  static const char* kNames[kDinoOctaveCount] = {
+      "Mega -2",     // C1-C2
+      "Giant -1",    // C2-C3
+      "Roar 0",      // C3-C4 (default)
+      "Bright +1",   // C4-C5
+      "Baby +2",     // C5-C6
+  };
+  return kNames[dinoOctaveBankIndex(octaveOffset)];
+}
 
 const char* dinoScaleModeName(DinoScaleMode mode) {
   static const char* kNames[] = {"Major Scale", "Pentatonic", "Dino Blues"};
@@ -65,6 +85,11 @@ int dinoScaleSemitone(DinoScaleMode mode, int index) {
   return kSemitones[modeIndex(mode)][wrapIndex(index)];
 }
 
+int dinoMidiNote(DinoScaleMode mode, int index, int octaveOffset) {
+  int oct = clampDinoOctave(octaveOffset);
+  return kDinoBaseRootMidi + oct * 12 + dinoScaleSemitone(mode, index);
+}
+
 float dinoScalePitchMult(DinoScaleMode mode, int index) {
   int idx = wrapIndex(index);
   int target = kSemitones[modeIndex(mode)][idx];
@@ -74,7 +99,10 @@ float dinoScalePitchMult(DinoScaleMode mode, int index) {
 }
 
 DinoKeyHit mapCharToDino(int cp) {
-  if (cp == ' ' || cp == '9' || cp == '0') return {-1, false};
+  if (cp == ' ' || cp == '9' || cp == '0' || cp == '-' || cp == '_' || cp == '=' || cp == '+' || cp == '[' ||
+      cp == ']') {
+    return {-1, false};
+  }
 
   // Number row 1..8 maps directly to scale notes 0..7.
   if (cp >= '1' && cp <= '8') return {cp - '1', true};

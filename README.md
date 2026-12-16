@@ -110,6 +110,8 @@ parade --screenshot DIR        render each world once to DIR/*.png and exit (wor
 - Left / Right: step down / up the scale; Up: dino jump arpeggio; Down: ground-shaking stomp
 - Space / Enter: full dino chorus roar in harmony
 - `9` (or click the scale pill): cycle Major Scale, Pentatonic and Dino Blues
+- `-` / `+` (or `[` / `]`, Page Down / Page Up, or the octave pill): drop or raise the dinosaur
+  roar register across five octaves (Mega `-2` through Baby `+2`)
 - `Tab` (or click the volcano / beat pill): toggle the prehistoric jungle drum groove
 - `0` (or click the play tune pill): the dinosaurs roar a short melody together
 
