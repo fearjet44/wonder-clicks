@@ -255,18 +255,23 @@ int App::runScreenshotMode() {
     FrameInput in;
     in.dt = dt;
     in.mouse = {CANVAS_W * 0.62f, CANVAS_H * 0.42f};
-    // Feed a little scripted play so the frame is lively.
+    // Feed a little scripted play so each world frame is lively (keep menu clean).
     const char* letters = "PARADE";
     for (int frame = 0; frame < 240; ++frame) {
       time_ += dt;
       in.time = time_;
       in.idle = 0.0f;
-      if (frame % 25 == 0 && frame / 25 < 6) scene_->onChar(letters[frame / 25]);
-      if (frame == 60) scene_->onClick({CANVAS_W * 0.3f, CANVAS_H * 0.55f});
-      if (frame == 150) scene_->onKey(KEY_SPACE);
-      if (frame == 195) scene_->onChar('B');
-      if (frame == 205) scene_->onClick(in.mouse);
-      if (frame == 215) scene_->onKey(KEY_UP);
+      if (shot.scene != SceneRequest::GoMenu) {
+        if (frame % 25 == 0 && frame / 25 < 6) scene_->onChar(letters[frame / 25]);
+        if (frame == 60) scene_->onClick({CANVAS_W * 0.3f, CANVAS_H * 0.55f});
+        if (frame == 150) scene_->onKey(KEY_SPACE);
+        if (frame == 195) scene_->onChar('B');
+        if (frame == 205) scene_->onClick(in.mouse);
+        if (frame == 215) scene_->onKey(KEY_UP);
+      } else {
+        if (frame == 40) scene_->onKey(KEY_RIGHT);
+        if (frame == 120) scene_->onKey(KEY_RIGHT);
+      }
       audio::update(dt);
       scene_->update(in);
       scene_->request = SceneRequest::None;
